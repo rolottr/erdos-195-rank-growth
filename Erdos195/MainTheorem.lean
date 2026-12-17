@@ -1,0 +1,76 @@
+import Erdos195.Bounds
+import Erdos195.PointwiseLemmas
+import Erdos195.RankGrowth
+
+/-!
+# Main Theorems — Erdős Problem #195 (One-Sided Monotone 4-AP Rank Growth)
+
+Pure-kernel Lean 4 aggregation module (`0 sorry`, `0 admit`, `0 native_decide`,
+`-DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true`, axioms strictly within
+`[propext, Classical.choice, Quot.sound]`).
+
+**Scope:** All theorems here concern **one-sided bijections `f : ℕ ≃ ℤ`** avoiding monotone
+4-term arithmetic progressions (`¬ HasMonotoneAP f 4`), matching `Erdos195/Definitions.lean`
+and `google-deepmind/formal-conjectures`. They are unconditional in the sense that they assume nothing about `f`
+beyond avoiding monotone 4-APs (zero `DensityHyp` or weak-* limit assumptions). The class of such
+`f` is not known to be non-empty: if it is empty (answer 4), the theorems hold vacuously
+(`erdos_195_rank_growth_of_four_eq_sSup`).
+- `Erdos195.erdos_195_rank_growth_ge_three`: elementary standalone `limsup T_Z(f, r)/r ≥ 3`.
+- `Erdos195.erdos_195_rank_growth_ge_6903_2000`: unconditional pure-kernel dual-certificate
+  theorem `limsup T_Z(f, r)/r ≥ 6903/2000 = 3.4515 > 2 + √2`.
+- `Erdos195.erdos_195_rank_growth_ge_certZ_uncond` and
+  `Erdos195.erdos_195_rank_growth_ge_baseline_uncond`: unconditional rational corollaries
+  (`1299609247/379356250` and `3422028512/1000000000`).
+- `Erdos195.erdos_195_ereal_limsup_ge_6903_2000` and
+  `Erdos195.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond`: direct `EReal` `Filter.limsup`
+  bounds (`≥ 6903/2000` and `> 2 + √2`).
+
+These theorems do **not** claim to settle whether a monotone-4-AP-avoiding bijection `ℕ ≃ ℤ`
+exists (`sSup Erdos195Set = 3` vs `4`) or the two-sided `ℤ ≃ ℤ` variant.
+-/
+
+namespace Erdos195
+
+open Filter
+
+/-- Unconditional elementary rank-growth lower bound `limsup T_Z(f, r)/r ≥ 3`. -/
+theorem erdos_195_rank_growth_ge_three : erdos_195_rank_growth_ge_stmt 3 :=
+  RankGrowth.erdos_195_rank_growth_ge_three
+
+/-- Direct `EReal` `Filter.limsup` corollary `≥ 3` (unconditional). -/
+theorem erdos_195_ereal_limsup_ge_three (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+    ((3 : ℝ) : EReal) ≤
+      Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
+  RankGrowth.erdos_195_ereal_limsup_ge_three f hf
+
+/-- **Headline Unconditional Pure-Kernel Theorem (`6903 / 2000 = 3.4515 > 2 + √2`):**
+every one-sided bijection `f : ℕ ≃ ℤ` avoiding monotone 4-APs satisfies
+$\limsup_{r \to \infty} T_{\mathbb{Z}}(f, r) / r \ge 6903 / 2000$. -/
+theorem erdos_195_rank_growth_ge_6903_2000 : erdos_195_rank_growth_ge_stmt (6903 / 2000) :=
+  RankGrowth.erdos_195_rank_growth_ge_6903_2000
+
+/-- Unconditional rational corollary `≥ 1299609247 / 379356250`. -/
+theorem erdos_195_rank_growth_ge_certZ_uncond :
+    erdos_195_rank_growth_ge_stmt (1299609247 / 379356250) :=
+  RankGrowth.erdos_195_rank_growth_ge_certZ_uncond
+
+/-- Unconditional rational corollary `≥ 3422028512 / 1000000000`. -/
+theorem erdos_195_rank_growth_ge_baseline_uncond :
+    erdos_195_rank_growth_ge_stmt (3422028512 / 1000000000) :=
+  RankGrowth.erdos_195_rank_growth_ge_baseline_uncond
+
+/-- Direct `EReal` `Filter.limsup` lower bound `≥ 6903 / 2000` (unconditional). -/
+theorem erdos_195_ereal_limsup_ge_6903_2000 (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+    (((6903 / 2000 : ℚ) : ℝ) : EReal) ≤
+      Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
+  RankGrowth.erdos_195_ereal_limsup_ge_6903_2000 f hf
+
+/-- **Headline Unconditional Strict `EReal` `Filter.limsup` Theorem (`> 2 + √2`):**
+for every one-sided bijection `f : ℕ ≃ ℤ` avoiding monotone 4-APs,
+`2 + √2 < limsup_{r → ∞} T_Z(f, r) / r` in `EReal` (zero `DensityHyp`). -/
+theorem erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+    ((2 + Real.sqrt 2 : ℝ) : EReal) <
+      Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
+  RankGrowth.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond f hf
+
+end Erdos195

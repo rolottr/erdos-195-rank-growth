@@ -1,0 +1,1075 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs}
+\usepackage[margin=27mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{xcolor,fancyhdr}
+\definecolor{ink}{HTML}{183750}
+\definecolor{sea}{HTML}{006862}
+\usepackage[colorlinks=true,allcolors=sea,pdfauthor={Nicolas Fernando Martini},pdftitle={Rank-growth lower bounds for monotone 4-AP-free permutations of Z}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}Erd\H{o}s problem \#195\quad / \quad Monotone $4$-AP rank growth}
+\fancyhead[R]{\small\sffamily\color{ink}17 December 2026}
+\fancyfoot[L]{\small\sffamily\color{sea}Research note}
+\fancyfoot[R]{\small\sffamily\color{ink}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\head}[1]{\par\addvspace{9pt}{\Large\bfseries\color{ink}#1\par}\nobreak}
+\newcommand{\lead}[1]{\textbf{\color{sea}#1.}}
+\newcommand{\code}[1]{\text{\small\texttt{#1}}}
+\newcommand{\id}[1]{{\small\nolinkurl{#1}}}
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_\do\.\do\-}
+\makeatother
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbf{P}}
+\newcommand{\Zbox}{\mathrm{Zbox}}
+\newcommand{\ERad}{E_f}
+\newcommand{\TRad}{T_{\Z}}
+\newcommand{\pRad}{p_f}
+\newcommand{\ind}{\mathbf{1}}
+\renewcommand{\refname}{\large\color{ink}References}
+\raggedbottom
+\begin{document}
+{\fontsize{23}{27}\selectfont\bfseries\color{ink}Rank-growth lower bounds for\\ \mbox{monotone} $4$-AP-free permutations of $\Z$\par}
+{\large\color{sea}A Lean-verified bound $6903/2000$ and multi-scale exact rational dual certificates\par}
+\medskip
+{\normalsize Nicolas Fernando Martini\quad\href{mailto:nmartini.dev@gmail.com}{\nolinkurl{nmartini.dev@gmail.com}}\par}
+\medskip
+
+Let $f:\N\simeq\Z$ be a one-sided bijection enumerating all integers.
+Following Erd\H{o}s and Graham \cite{ErGr79,ErGr80}, $f$ contains a
+\emph{monotone $k$-term arithmetic progression} (\code{HasMonotoneAP f k})
+if there exist strictly increasing indices $i_0<i_1<\dots<i_{k-1}$ in $\N$
+and integers $a\in\Z$, $d\ne0$ such that $f(i_j)=a+jd$ for all
+$0\le j<k$ (equivalently, an increasing or decreasing progression in value
+occurring along strictly increasing positions; we never mean an index-AP).
+Write
+\[
+  \TRad(f,r):=\max_{|z|\le r} f^{-1}(z)
+\]
+for the symmetric occurrence-time radius of $[-r,r]$. Because the $2r+1$
+distinct integers in $[-r,r]$ occupy indices in $\{0,\dots,\TRad(f,r)\}$,
+pigeonhole gives $\TRad(f,r)\ge 2r$ for every bijection $f:\N\simeq\Z$.
+Erd\H{o}s problem \#195 asks for the largest $k$ forced in every one-sided
+bijection $f:\N\simeq\Z$ \cite{Bloom195,FC195}. It is known that
+$k\in\{3,4\}$ \cite{DEGS77,Ge19,Ad22}.
+
+\lead{Explicit scope} All results in this note apply strictly to
+\emph{one-sided bijections} $f:\N\simeq\Z$ avoiding monotone $4$-APs.
+We do \textbf{not} settle whether such a bijection exists
+($\sup\mathrm{Erdos195Set}\in\{3,4\}$ remains open), and we make
+\textbf{no claim} for doubly-infinite bijections $\Z\simeq\Z$.
+The class of bijections $f:\N\simeq\Z$ avoiding monotone $4$-APs is not
+known to be non-empty. If every bijection contains one (answer~$4$), all
+results here hold vacuously, and Lean proves this
+(\code{erdos\_195\_rank\_growth\_of\_four\_eq\_sSup}). They give no
+information on $3$ versus $4$. Throughout, \emph{unconditional} means: no
+hypothesis on $f$ beyond avoiding monotone $4$-APs (in particular, no
+density or limit assumption). It does not mean that the class is non-empty.
+We found no bound on $\limsup_{r\to\infty}\TRad(f,r)/r$ beyond the
+pigeonhole bound $2$ in the literature. The value $2+\sqrt{2}$ quoted below
+is an internal milestone of this work, not a published barrier.
+
+\head{1\quad Main results and epistemic tiers}
+We organize our bounds into two cleanly separated verification tiers.
+Tier~1 is a self-contained, completely unconditional ZFC proof verified
+end-to-end inside the Lean~4 kernel without density hypotheses or weak-$*$
+limits. Tier~2 proves on paper (not machine-checked) a joint weak-$*$
+transfer theorem (Section~6) and evaluates large multi-scale exact rational dual LP
+certificates in pure-stdlib Python (Sections~7--8).
+
+\lead{Theorem 1 (Tier~1: unconditional pure-kernel Lean~4)} Every one-sided
+bijection $f:\N\simeq\Z$ avoiding monotone $4$-term arithmetic progressions
+satisfies
+\[
+  \limsup_{r\to\infty}\frac{\TRad(f,r)}{r}\ge\frac{6903}{2000}=3.4515>2+\sqrt{2}.
+\]
+In Lean~4 this is proved unconditionally (zero \code{DensityHyp}
+assumptions, zero \code{sorry}, zero \code{native\_decide}, and axioms
+strictly within [\code{propext}, \code{Classical.choice}, \code{Quot.sound}])
+via the top-level theorems:
+\begin{itemize}
+\item \id{Erdos195.erdos_195_rank_growth_ge_6903_2000} (rational $\limsup$ specification),
+\item \id{Erdos195.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond} (strict \code{EReal} $\limsup$),
+\item \id{Erdos195.erdos_195_rank_growth_ge_three} (standalone elementary $q=3$ proof).
+\end{itemize}
+
+\lead{Theorem 2 (Tier~2: joint weak-$*$ transfer + exact rational dual LP)}
+Every one-sided bijection $f:\N\simeq\Z$ avoiding monotone $4$-term
+arithmetic progressions satisfies
+\[
+  \limsup_{r\to\infty}\frac{\TRad(f,r)}{r}
+  \ge q_{\mathrm{ms}} > 3.7386045480,
+\]
+where $q_{\mathrm{ms}}$ is the exact $82$-digit rational fraction certified
+by \path{cert_multiscale_b_r5.json} (Section~8). An independent secondary
+certificate \path{attempt_10_cert.json} (using a different cut pool
+including \code{Path} and \code{ZeroE-ChainT1}) certifies
+$q_{10}>3.71833128$, and \path{attempt_9_cert.json} certifies
+$q_9>3.7129317255$. All decimal figures quoted as lower bounds are
+\emph{downward truncations}; exact rational fractions are checked without
+floating-point arithmetic by \path{scripts/verify_195_bank.py}. The JSON
+files named in this note are in the \path{data/} directory of the repository.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Artifact / Theorem & Downward bound & Rows & Breakpoints & Verification tier\\
+\midrule
+Pigeonhole (\code{two\_mul\_le\_T\_Z}) & $2$ (exact) & --- & --- & Tier~1 (Lean~4 kernel)\\
+Standalone \code{F1(1)} (\code{ge\_three}) & $3$ (exact) & $1$ & $2$ thresholds & Tier~1 (Lean~4 kernel)\\
+\code{uncondCertR5} (\code{ge\_6903\_2000}) & $6903/2000=3.4515$ & $28$ & $71$ pos. & Tier~1 (Lean~4 kernel)\\
+\midrule
+Legacy (\path{verify_195_bound.py}) & $>3.4220285117$ & $36$ & $70$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
+\path{attempt_9_cert.json} & $>3.7129317255$ & $61{,}521$ & $1{,}319$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
+\path{attempt_10_cert.json} & $>3.7183312838$ & $86{,}104$ & $1{,}475$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
+\path{cert_multiscale_b_r5.json} & $>3.7386045480$ & $79{,}794$ & $982$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Context and prior work} Davis, Entringer, Graham, and Simmons
+\cite{DEGS77} proved that every permutation of $\N$ contains a monotone
+$3$-AP (giving $k\ge3$ on $\Z$) and constructed a doubly-infinite
+$4$-AP-free permutation of $\N$ (not $\Z$). Geneson \cite{Ge19} proved
+$k\le5$ on $\Z$, and Adenwalla \cite{Ad22} constructed a $5$-AP-free
+bijection $\N\simeq\Z$, pinning $k\in\{3,4\}$. Recent 2026 preprints show
+$\beta_{\Z}(4)=1$ \cite{Ge26}, construct bijections avoiding monotone
+$4$-APs starting in any prescribed finite set \cite{Th26}, and settle the
+companion problem \#196 on $\N$ \cite{Ho26} (where the lower boundary at
+$0$ removes bidirectional progressions). In formalization,
+\code{PALOMAR-2026-12-15-000018} (\code{formal-conjectures} PR~\#10583,
+commit \code{aafdce7d}, merged 17~December~2026 \cite{Palomar195}) links
+a formalization that, for Erd\H{o}s problem~\#195, covers only the classical
+upper bounds $k\le5$ and $k\le4$ and does not prove a rank-growth theorem;
+we make no priority claim on those variants and keep their verbatim
+statements in \path{Erdos195/Bounds.lean} solely for specification
+completeness.
+
+Two recent repositories study related quantitative obstructions on $\Z$.
+\code{Roma-Shem} \cite{Roma26} isolates the balanced sign pattern
+$(-,-,+,+)$ and rules out $|f(i)|\le 2|f(j)|+K$ for $i<j$.
+\code{Alex-lop} \cite{Alex26} studies \emph{pointwise pairwise lag ratios}
+($f^{-1}(y)<f^{-1}(x)\Rightarrow |y|\le\lambda|x|+C$), showing that no
+avoiding enumeration can satisfy $\lambda<2$ (proved in Lean) or
+$\lambda\le 9/2$ (verified via SAT on $[-140,140]$, even restricted to
+same-sign pairs; not Lean-formalized).
+Pairwise lag ratio is a strictly different, stronger pointwise regularity
+condition than the macroscopic cover-time ratio $\TRad(f,r)/r$: a bijection
+can have unbounded pairwise lag while keeping $\TRad(f,r)/r$ bounded.
+Our lower bounds on $\limsup_{r\to\infty}\TRad(f,r)/r$ apply to
+\emph{arbitrary} monotone $4$-AP-free bijections $f:\N\simeq\Z$ with no
+regularity assumption.
+
+\head{2\quad Radius-rank, excess cover time, and credit telescoping}
+Fix a one-sided bijection $f:\N\simeq\Z$. Define the \emph{excess cover
+time} $\ERad(r):=\TRad(f,r)-2r\ge0$, the \emph{radius-rank}
+\[
+  \pRad(z):=\min\{r\in\N : f^{-1}(z)\le\TRad(f,r)\},
+\]
+and for $z\ne0$ the normalized radius $x(z):=\max(\pRad(z),1)/|z|$.
+Because $f^{-1}(z)\le\TRad(f,|z|)$, we have $0\le\pRad(z)\le|z|$ and
+$x(z)\in(0,1]$ for every $z\ne0$. Moreover, if $\pRad(a)<\pRad(b)$, then
+$f^{-1}(a)\le\TRad(f,\pRad(a))<f^{-1}(b)$ by minimality of $\pRad(b)$
+(\code{Pointwise.symm\_lt\_of\_pRad\_lt}). Thus any strictly increasing
+chain $\pRad(a)<\pRad(a+d)<\pRad(a+2d)<\pRad(a+3d)$ with $d\ne0$ forces a
+monotone $4$-AP (\code{Pointwise.hasMonotoneAP\_four\_of\_pRad\_strictMono}).
+
+Write $\Zbox(N):=[-N,N]\setminus\{0\}$ and
+$H_N:=\sum_{k=1}^{N}1/k\ge\ln(N+1)$. Then
+$\sum_{z\in\Zbox(N)}1/|z|=2H_N$.
+
+\lead{Lemma 2.1 (Exact credit telescoping)} For every bijection
+$f:\N\simeq\Z$ and every $N\in\N$,
+\[
+  \sum_{z\in\Zbox(N)}\left(\frac{1}{\max(\pRad(z),1)}-\frac{1}{|z|}\right)
+  \;\le\;
+  \sum_{r=1}^{N}\frac{\ERad(r)}{r^2}.
+\]
+\emph{Proof.} For each $r\ge1$, the set
+$S_r:=\{z\in\Zbox(N):|z|>r\text{ and }\pRad(z)\le r\}$ is disjoint from
+$I_r:=[-r,r]$, and $f^{-1}(S_r\cup I_r)\subseteq\{0,\dots,\TRad(f,r)\}$.
+Since $f^{-1}$ is injective and $|I_r|=2r+1$, we obtain
+$|S_r|\le\TRad(f,r)+1-(2r+1)=\ERad(r)$ (\code{excess\_card\_le}).
+For each $z\in\Zbox(N)$ with $m_z:=\max(\pRad(z),1)\le|z|$, telescoping
+yields $m_z^{-1}-|z|^{-1}=\sum_{r=m_z}^{|z|-1}\bigl(r^{-1}-(r+1)^{-1}\bigr)$.
+Exchanging sums over $z\in\Zbox(N)$ and $r\in\{1,\dots,N\}$ and using
+$r^{-1}-(r+1)^{-1}\le r^{-2}$ gives the inequality with zero remainder
+(\code{RankGrowth.credit\_telescoping}).\hfill$\square$
+
+Notice that for $z\in\Zbox(N)$,
+$\frac{1}{|z|}\bigl(\frac{1}{x(z)}-1\bigr)=\frac{1}{\max(\pRad(z),1)}-\frac{1}{|z|}$,
+so Lemma~2.1 transforms any pointwise dual lower bound
+\[
+  V \;\le\; 2\left(\frac{1}{x}-1\right)+\sum_i y_i g_i(x)\qquad(x\in(0,1])
+\]
+with $y_i\ge0$ and harmonic upper bounds
+$\sum_{z\in\Zbox(N)}g_i(x(z))/|z|\le 2\beta_i H_N+C_i$ into
+\[
+  \sum_{r=1}^{N}\frac{\ERad(r)}{r^2}
+  \;\ge\;
+  \left(V-\sum_i y_i\beta_i\right)H_N - \frac{1}{2}\sum_i y_i C_i.
+\]
+If $\TRad(f,r)<(2+B-\varepsilon)r$ for all $r\ge R_1$ where
+$B:=V-\sum_i y_i\beta_i$, then $\ERad(r)<(B-\varepsilon)r$ for $r\ge R_1$,
+yielding $\sum_{r=1}^{N}\ERad(r)/r^2\le C(R_1)+(B-\varepsilon)H_N$, which
+contradicts $H_N\ge\ln(N+1)\to\infty$ for $N$ sufficiently large. Hence
+$\limsup_{r\to\infty}\TRad(f,r)/r\ge 2+B$.
+
+\lead{Elementary warm-up ($q=3$)} For every $x\in(0,1]$,
+$2\le 2(x^{-1}-1)+\ind_{x>1/2}+\ind_{x>2/3}$
+(\code{dual\_three\_pointwise}). On any $4$-AP-free $f:\N\simeq\Z$, let
+$K=\max_{|z|\le5}f^{-1}(z)$ and $M_0=\max_{k\le K}|f(k)|+10$. For every
+$m>M_0$, $r\in\{0,\dots,5\}$, and both signs $\sigma\in\{\pm1\}$, the
+$4$-AP $\sigma(-r,\,m-r,\,2m-r,\,3m-r)$ has $f^{-1}(-\sigma r)<f^{-1}(\sigma(m-r))$
+and forbids $x(\sigma(2m-r))>1/2$ and $x(\sigma(3m-r))>2/3$ simultaneously
+(\code{exists\_F1\_cutoff}). Residue-class averaging mod $2$ and $3$ gives
+$\sum_{z\in\Zbox(N)}(\ind_{x(z)>1/2}+\ind_{x(z)>2/3})/|z|\le 2H_N+O(M_0)$
+(\code{harmonic\_avg\_F1\_nat}), immediately yielding
+$\limsup_{r\to\infty}\TRad(f,r)/r\ge3$
+(\code{erdos\_195\_rank\_growth\_ge\_three}).
+
+\head{3\quad Universal shifted harmonic averaging}
+To turn multi-scale exclusions on $\Z$ into unconditional harmonic bounds
+without assuming existence of limiting densities, one cannot drop the
+additive residue shift: for the parity observable $\varphi(z)=\ind_{2\mid z}$,
+$\sum_{n=1}^{N}\varphi(n)/n=\frac{1}{2}H_N+O(1)$ while the unshifted dilated
+sum $\sum_{n=1}^{N}\varphi(2n)/n=H_N$ differs by $\frac{1}{2}H_N$, not $O(1)$.
+Averaging uniformly over all residues modulo a common multiple $L$ removes
+congruence bias completely and incurs no $O(1/n^2)$ error.
+
+\lead{Lemma 3.1 (Shifted scale-shift harmonic averaging)} Let
+$\varphi:\Z\to\R$ satisfy $0\le\varphi(z)\le1$ for all $z\in\Z$, and let
+$c,L\in\N$ satisfy $1\le c$ and $c\mid L$ with $1\le L$. Then for every
+$N\in\N$,
+\[
+  \sum_{z\in\Zbox(N)}\frac{\varphi(z)}{|z|}
+  \;\le\;
+  2L + \frac{1}{L}\sum_{j=0}^{L-1}\sum_{t=1}^{N}
+  \frac{\varphi(ct+j)+\varphi(-(ct+j))}{t}.
+\]
+\emph{Proof.} Write $L=cq$ ($q\ge1$) and consider the positive ray
+$\psi(n):=\varphi(n)$ ($n\ge1$); the negative ray is identical. If $N<L$
+the left sum is at most $N\le L$. Otherwise split $[1,N]$ into $[1,L-1]$
+(sum at most $L-1\le L$) and $[L,N]$. Define
+$g:[L,N]\times\{0,\dots,q-1\}\to\{0,\dots,L-1\}\times[1,N]$ by
+$g(n,a):=(ac+(n\bmod c),\,\lfloor n/c\rfloor-a)$.
+Then $g$ is injective (since $n\bmod c$ is recovered modulo $c$, then $a$
+by division by $c$, then $\lfloor n/c\rfloor$), satisfies
+$c(\lfloor n/c\rfloor-a)+(ac+(n\bmod c))=n$, and obeys
+$c(\lfloor n/c\rfloor-a)\le n$, hence
+$c\psi(n)/n\le\psi(n)/(\lfloor n/c\rfloor-a)$. Summing over $(n,a)$ and
+dividing by $L=cq$ yields
+$\sum_{n=L}^{N}\psi(n)/n\le L^{-1}\sum_{j=0}^{L-1}\sum_{t=1}^{N}\psi(ct+j)/t$
+(\code{RankGrowth.harmonic\_scale\_shift\_nat},
+\code{harmonic\_scale\_shift\_Zbox}).\hfill$\square$
+
+\head{4\quad Exact unconditional exclusions: \code{F3a\_strict} and all-paid \code{ChainT1}}
+Every constraint in our Tier~1 Lean~4 certificate belongs to one of two
+families, each proved directly from $\neg\code{HasMonotoneAP f 4}$ and
+Lemma~3.1.
+
+\lead{Proposition 4.1 (Strict-slack \code{F3a\_strict})} Let integers
+$0<q<p<2q$ define $\theta:=p/q\in(1,2)$, and let rationals
+$r_2,f_3,U_3,f_4\in(0,1]$ satisfy the strict guards
+\[
+  \theta-1 \le r_2 < 1,\qquad
+  \frac{1}{1+\theta} < f_3 < U_3 \le 1,\qquad
+  \frac{U_3(1+\theta)}{1+2\theta} < f_4 < 1.
+\]
+Define
+$g(x):=\ind_{(r_2,1]}(x)+\ind_{(f_3,U_3)_{\mathrm{top}}}(x)+\ind_{(f_4,1]}(x)$,
+where $(f_3,U_3)_{\mathrm{top}}$ is $(f_3,1]$ if $U_3=1$ and $(f_3,U_3)$
+otherwise. For every $4$-AP-free bijection $f:\N\simeq\Z$, there exists a
+constant $C$ (depending only on $p,q,r_2,f_3,U_3,f_4$) such that for all
+$N\in\N$,
+\[
+  \sum_{z\in\Zbox(N)}\frac{g(x(z))}{|z|} \;\le\; 4H_N + C.
+\]
+\emph{Proof.} Set $L:=q(p+q)(2p+q)$ and let $\Delta_3:=f_3(p+q)-q>0$ and
+$\Delta_4:=f_4(2p+q)-U_3(p+q)>0$. Choose $T_0\in\N$ exceeding
+$\max\{L+1,\,(r_2 q)^{-1},\,(f_3(p+q))^{-1},\,(f_4(2p+q))^{-1},\,L/\Delta_3,\,U_3 L/\Delta_4\}$.
+For any sign $\sigma\in\{\pm1\}$, residue $0\le j<L$, and $t>T_0$, consider
+the shifted $4$-AP
+\[
+  z_0=\sigma\bigl(-(p-q)t+j\bigr),\quad
+  z_1=\sigma(qt+j),\quad
+  z_2=\sigma((p+q)t+j),\quad
+  z_3=\sigma((2p+q)t+j)
+\]
+with common difference $\sigma pt\ne0$. Because $j<L<t\le(p-q)t$, we have
+$|z_0|=(p-q)t-j\le(p-q)t$, while $|z_1|=qt+j$, $|z_2|=(p+q)t+j$, and
+$|z_3|=(2p+q)t+j$. If all three indicators in $g$ held at $(z_1,z_2,z_3)$,
+then $t>T_0$ gives $r_2|z_1|>1$, $f_3|z_2|>1$, $f_4|z_3|>1$ (so
+$\max(\pRad(z_i),1)=\pRad(z_i)$ for $i=1,2,3$), and the strict gaps
+$\Delta_3,\Delta_4$ yield
+\[
+  \pRad(z_0)\le|z_0|\le(p-q)t\le r_2|z_1|<\pRad(z_1)\le|z_1|<f_3|z_2|<\pRad(z_2)\le U_3|z_2|<f_4|z_3|<\pRad(z_3),
+\]
+forcing a monotone $4$-AP, contradiction. Thus
+$\varphi_1(z_1)+\varphi_2(z_2)+\varphi_3(z_3)\le2$ for all $t>T_0$, $0\le j<L$,
+and both signs $\sigma$. Applying Lemma~3.1 to each $\varphi_i$ with
+scales $q,p+q,2p+q\mid L$ and summing over $j<L$, $t\in[1,N]$ yields the
+bound with $C=6L+6T_0$ (\code{RankGrowth.harmonic\_bound\_F3a}).\hfill$\square$
+
+\lead{Lemma 4.2 (Pointwise odd-cycle frustration)} Let $k\ge1$, and let
+$A,D,E_f,E_b:\{0,\dots,k\}\to\R$ satisfy $A_i,D_i\in\{0,1\}$, $E_{f,i}\ge0$,
+endpoint disjointness $D_0+A_k\le1$, forward bounds
+$D_i(1-A_i)\le E_{f,i}$ ($0\le i\le k$), and backward bounds
+$D_{i+1}(1-A_i)\le E_{b,i}$ ($0\le i<k$). Then
+\[
+  D_0 \;\le\; \sum_{i=0}^{k}E_{f,i} + \sum_{i=0}^{k-1}\bigl((A_i-D_{i+1})+E_{b,i}\bigr).
+\]
+\emph{Proof.} Each summand $(A_i-D_{i+1})+E_{b,i}$ is nonnegative on
+$\{0,1\}^2$ by the backward bound. If $D_0=1$ then $A_k=0$. If no single
+term on the right is $\ge1$, induction on $m=0,\dots,k$ forces $D_m=1$ and
+$A_m=1$, contradicting $A_k=0$
+(\code{Pointwise.odd\_cycle\_chain\_bound}).\hfill$\square$
+
+\lead{Proposition 4.3 (All-paid \code{ChainT1} odd cycles)} Let rationals
+$0<a\le b<1$, $0<u<1$ and integers $k\ge1$, $1\le n<m$ satisfy the hop
+condition \code{hopOK} at \emph{both} powers $(P,Q)=(m^k,n^k)$ and
+$(P,Q)=(m^{k+1},n^{k+1})$:
+\[
+  Q<P<2Q,\quad \frac{Q}{P}<b,\quad \frac{2Q-P}{Q}<a,\quad
+  \frac{|3Q-2P|}{2Q-P}<u.
+\]
+Define
+$g(x):=k\,\ind_{(a,1]}(x)+(k+1)\,\ind_{(b,1]}(x)+(2k+1)\,\ind_{(u,1]}(x)$.
+For every $4$-AP-free bijection $f:\N\simeq\Z$, there exists $C\in\R$ such
+that for all $N\in\N$,
+\[
+  \sum_{z\in\Zbox(N)}\frac{g(x(z))}{|z|} \;\le\; (3k+1)\cdot 2H_N + C.
+\]
+\emph{Proof.} Define the exact integer cycle scales
+\[
+  X_i:=n^{2k-i}m^i\;\;(0\le i\le k),\qquad
+  Y_i:=n^{k-i}m^{k+i}\;\;(0\le i\le k),
+\]
+so $X_k=m^k n^k=Y_0$, $Y_i/X_i=(m/n)^k$ (forward hops, $0\le i\le k$), and
+$Y_{i+1}/X_i=(m/n)^{k+1}$ (backward hops, $0\le i<k$). Set $Z_i:=2X_i-Y_i=n^{k-i}m^i(2n^k-m^k)>0$ ($0\le i\le k$) and
+$W_i:=2X_i-Y_{i+1}=n^{k-1-i}m^i(2n^{k+1}-m^{k+1})>0$ ($0\le i<k$), and take the common
+multiple
+\[
+  L:=(mn)^{2k}(2n^k-m^k)(2n^{k+1}-m^{k+1}),
+\]
+which every $X_i,Y_i,Z_i,W_i$ divides. For any single hop $(X_c,Y_c)$ with
+$Z_c:=2X_c-Y_c>0$ satisfying the strict \code{hopOK} inequalities, there
+exists a uniform cutoff $T$ such that for all $\sigma\in\{\pm1\}$, $0\le j<L$,
+and $t>T$, the shifted $4$-AP
+$\sigma\bigl((3X_c-2Y_c)t+j,\,Z_c t+j,\,X_c t+j,\,Y_c t+j\bigr)$ with step
+$\sigma(Y_c-X_c)t\ne0$ forbids
+$x(\sigma(Y_c t+j))>b$, $x(\sigma(X_c t+j))>a$, and
+$x(\sigma(Z_c t+j))>u$ simultaneously (\code{forbid\_ChainT1\_hop}).
+Taking $T_0$ to be the maximum of these $2k+1$ hop cutoffs, put
+$A_i:=1-\ind_{(a,1]}(x(z_{X_i}))$, $D_i:=\ind_{(b,1]}(x(z_{Y_i}))$,
+$E_{f,i}:=1-\ind_{(u,1]}(x(z_{Z_i}))$, and
+$E_{b,i}:=1-\ind_{(u,1]}(x(z_{W_i}))$ where $z_c:=\sigma(ct+j)$. Since
+$X_k=Y_0$ and $a\le b$, $D_0+A_k\le1$; each hop exclusion gives
+$D_i(1-A_i)\le E_{f,i}$ and $D_{i+1}(1-A_i)\le E_{b,i}$. Lemma~4.2 then
+rearranges pointwise to
+\[
+  \sum_{i=0}^{k-1}\ind_{(a,1]}(x(z_{X_i}))
+  +\sum_{i=0}^{k}\ind_{(b,1]}(x(z_{Y_i}))
+  +\sum_{i=0}^{k}\ind_{(u,1]}(x(z_{Z_i}))
+  +\sum_{i=0}^{k-1}\ind_{(u,1]}(x(z_{W_i}))
+  \le 3k+1
+\]
+for all $t>T_0$, $0\le j<L$, and $\sigma\in\{\pm1\}$. Averaging via
+Lemma~3.1 across all $4k+2$ scales dividing $L$ proves the bound with
+$C=2(4k+2)(L+T_0)$ (\code{RankGrowth.harmonic\_bound\_ChainT1}).\hfill$\square$
+
+\head{5\quad Pure-kernel dual certification of $6903/2000=3.4515>2+\sqrt{2}$}
+To verify the dual pointwise inequality across all real $x\in(0,1]$ inside
+the Lean~4 kernel without floating-point arithmetic or \code{native\_decide},
+\path{Erdos195/RankGrowth.lean} implements unreduced nonnegative
+rationals \code{FFrac}, weighted interval indicators \code{FTerm},
+constraints \code{FCon}, and a pure-\code{Nat} verifier \code{checkFastCert}.
+Given a strictly increasing list of positive rational breakpoints
+$0<b_1<\dots<b_m=1$, \code{checkFastCert} checks by exact cross-multiplied
+\code{Nat} arithmetic that:
+(i)~no interval term splits any open cell $(b_{i-1},b_i)$ (with $b_0=0$);
+(ii)~on each open cell $(b_{i-1},b_i)$, where $2(x^{-1}-1)$ decreases
+monotonically to $2(b_i^{-1}-1)$ and every indicator is constant,
+$V_{\mathrm{num}}\,b_i^{\mathrm{num}}\le 2D(b_i^{\mathrm{den}}-b_i^{\mathrm{num}})+b_i^{\mathrm{num}}\sum_c y_c^{\mathrm{num}} g_c^{\mathrm{open}}$;
+and (iii)~the same integer inequality holds at every exact endpoint $b_i$.
+Theorem \code{checkFastCert\_sound} converts \code{checkFastCert = true}
+into the real inequality
+$V_{\mathrm{num}}/D\le 2(x^{-1}-1)+\sum_c (y_c^{\mathrm{num}}/D)g_c(x)$
+for all $x\in(0,1]$.
+
+Our concrete certificate \code{uncondCertR5} consists of $28$ items
+($23$ \code{F3a\_strict} rows and $5$ all-paid \code{ChainT1} odd cycles),
+common dual denominator $D=2000$, target $V_{\mathrm{num}}=12479$, penalty
+sum $\mathrm{penNum}=9576$, and $71$ positive breakpoints in $(0,1]$. Both
+side-condition validation (\code{uncondCertR5\_valid}) and the full
+$71$-interval / $71$-point dual check (\code{uncondCertR5\_fast\_ok}) reduce
+directly by kernel definitional equality (\code{:= rfl}), yielding
+\[
+  2+\frac{12479-9576}{2000}=\frac{6903}{2000}=3.4515.
+\]
+Since $(2903/2000)^2=8{,}427{,}409/4{,}000{,}000>2$, this strictly beats
+$2+\sqrt{2}=3.41421356\dots$ inside ZFC with zero external hypotheses.
+The five \code{ChainT1} odd cycles in \code{uncondCertR5\_items} are listed
+below; all $28$ rows and $71$ breakpoints appear verbatim in
+\path{Erdos195/RankGrowth.lean} and are independently parsed and
+re-verified from that file by \path{verify_195_bank.py}.
+\begin{center}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$a$ & $b$ & $u$ & $k$ & $(m,n)$ & $y_{\mathrm{num}}/2000$ & RHS $3k+1$\\
+\midrule
+$13/24$ & $7/10$ & $1/4$ & $6$ & $(82,77)$ & $5/2000$ & $19$\\
+$3/5$ & $5/7$ & $1/3$ & $3$ & $(47,42)$ & $60/2000$ & $10$\\
+$4/7$ & $5/7$ & $3/10$ & $4$ & $(82,75)$ & $99/2000$ & $13$\\
+$9/16$ & $7/10$ & $1/4$ & $5$ & $(57,53)$ & $17/2000$ & $16$\\
+$6/11$ & $11/16$ & $1/4$ & $6$ & $(33,31)$ & $140/2000$ & $19$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\head{6\quad Joint weak-$*$ transfer to a scale-invariant limit law}
+Moving beyond the $3.4515$ single-scale + all-paid \code{ChainT1} certified bound
+uses multi-scale joint events across rational label ratios $a\in\Q\setminus\{0\}$
+(such as \code{Rect}, \code{Tri}, \code{TriLow}, \code{Glue}, \code{AP4},
+\code{Fork6}, and $3$--$5$-variable \code{Cell} diagrams). Raw application of
+the Portmanteau theorem directly to discontinuous half-open indicators
+$\ind_{(l,h]}$ fails when a weak-$*$ limit marginal $\mu$ places atoms on
+threshold endpoints, and unshifted multiplicative averages fail on
+parity-dependent observables. We resolve both obstructions (in a proof on
+paper, not machine-checked) by constructing a single joint limit probability measure on both
+normalized radii and discrete comparison bits, transferring \emph{open}
+zero-probability violations first, and evaluating all discontinuous cut
+indicators inside that single limit space.
+
+\lead{Theorem 6.1 (Joint weak-$*$ transfer in ZFC)} Let $f:\N\simeq\Z$
+avoid monotone $4$-APs and satisfy
+$L_0:=\limsup_{r\to\infty}\TRad(f,r)/r<\infty$. Then there exist a
+probability space $(\Omega,\mathcal{F},\Prob)$, random variables
+$(X_a)_{a\in\Q}$ taking values in $[0,1]$, and random comparison bits
+$(\tau_{a,b})_{a,b\in\Q}$ taking values in $\{0,1\}$ such that:
+\begin{enumerate}
+\item \emph{Scale and sign invariance:} for every $h\in\Q\setminus\{0\}$,
+  the joint law of $(X_{ha},\tau_{ha,hb})_{a,b\in\Q}$ equals that of
+  $(X_a,\tau_{a,b})_{a,b\in\Q}$.
+\item \emph{Inverse-moment bound and zero mass at $0$:} all $X_a$
+  ($a\ne0$) share a common marginal distribution $\mu$ on $[0,1]$ satisfying
+  $2\int_0^1 x^{-1}\,d\mu(x)\le L_0$ (in particular $\mu(\{0\})=0$), so
+  with $S(t):=\mu((t,1])$,
+  \[
+    2+2\int_0^1\frac{1-S(t)}{t^2}\,dt = 2\int_{(0,1]}\frac{1}{x}\,d\mu(x)\le L_0.
+  \]
+\item \emph{Full-measure order and $4$-AP-free support:} almost surely
+  under $\Prob$, the relation $a\prec b:\!\iff \tau_{a,b}=1$ is a strict
+  total order on $\Q$ satisfying: (i)~$X_0=0$ and $0\prec a$ for every
+  $a\in\Q\setminus\{0\}$; (ii)~for all $a,b\in\Q$,
+  $|a|X_a<|b|X_b\implies a\prec b$; and (iii)~for all $a\in\Q$ and
+  $d\in\Q\setminus\{0\}$, one never has
+  $a\prec a+d\prec a+2d\prec a+3d$.
+\end{enumerate}
+
+\emph{Proof.} \textbf{Step 1 (Harmonic inverse-moment bound).} Fix any
+$\varepsilon>0$. By definition of $L_0$, there exists $R_1\ge1$ such that
+$\ERad(r)\le(L_0-2+\varepsilon)r$ for all $r\ge R_1$. By Lemma~2.1,
+\[
+  \sum_{z\in\Zbox(N)}\frac{1}{|z|}\left(\frac{1}{x(z)}-1\right)
+  \le \sum_{r=1}^{R_1-1}\frac{\ERad(r)}{r^2}+(L_0-2+\varepsilon)H_N.
+\]
+Dividing by $H_N$ and adding $2$ bounds the upper limit of the harmonic
+average by $L_0+\varepsilon$; letting $\varepsilon\to0^+$ yields
+\[
+  \limsup_{N\to\infty}\frac{1}{2H_N}\sum_{z\in\Zbox(N)}\frac{1}{|z|}\cdot\frac{2}{x(z)}\le L_0.
+\]
+(Note that no subsequence attaining $\limsup\TRad(f,r)/r$ is required.)
+
+\textbf{Step 2 (Multiplicative F\o lner boxes and unsigned-shift sampling).}
+Enumerate $\Q\setminus\{0\}=\{a_1,a_2,\dots\}$, write $A_j:=\{a_1,\dots,a_j\}$,
+and let $L_j:=A_j\cup\{0,1\}$ (with nonzero subset $L_j^*:=A_j\cup\{1\}$).
+Let $p_1,\dots,p_{s_j}$ be all primes dividing the reduced numerator or
+denominator of any element of $L_j^*$, and form the positive multiplicative
+prime-exponent box
+\[
+  G_j:=\left\{\prod_{\ell=1}^{s_j}p_\ell^{e_\ell} : |e_\ell|\le j\right\}\subset\Q_{>0}.
+\]
+For any fixed $h\in\Q_{>0}$ whose finite prime support
+$\operatorname{supp}(h):=\{p : v_p(h)\ne0\}$ is contained in
+$\{p_1,\dots,p_{s_j}\}$, the overlap ratio is
+$|G_j\cap h^{-1}G_j|/|G_j|=\prod_{p\in\operatorname{supp}(h)}\max\bigl(0,\,1-|v_p(h)|/(2j+1)\bigr)$,
+so the normalized symmetric difference satisfies
+\[
+  \frac{|h G_j\triangle G_j|}{|G_j|}
+  \;=\; 2\!\left(1-\prod_{p\in\operatorname{supp}(h)}
+        \max\!\left(0,\,1-\frac{|v_p(h)|}{2j+1}\right)\right)
+  \;\longrightarrow\; 0 \qquad (j\to\infty),
+\]
+where the product runs strictly over the fixed finite set
+$\operatorname{supp}(h)$ (negative $h$ is handled separately by the
+independent sign below). Choose a positive integer $D_j$ clearing all
+denominators of $\{ag : a\in L_j^*,\,g\in G_j\}$, and let
+$M_j:=\operatorname{lcm}\{|D_j ag| : a\in L_j^*,\,g\in G_j\}\ge1$.
+Let $K_j:=\max_{|z|\le M_j}f^{-1}(z)$ and
+$B_j:=\max_{k\le K_j}|f(k)|\ge M_j$. Pick $N(j)>2M_j$ sufficiently large that
+\[
+  \frac{\ln\!\bigl(M_j D_j \max_{a\in L_j^*,\,g\in G_j}|ag| + B_j + 2\bigr)}{H_{N(j)}}<\frac{1}{j}.
+\]
+Define a Borel probability measure $\nu_j$ on the compact metrizable product
+space $\mathcal{X}:=[0,1]^{\Q}\times\{0,1\}^{\Q^2}$ (where $\{0,1\}$ carries
+the discrete topology) by choosing a sign $\sigma\in\{\pm1\}$, a scale
+$g\in G_j$, and an \emph{unsigned} additive shift $s\in\{0,\dots,M_j-1\}$
+independently and uniformly, and $t\in\{1,\dots,N(j)\}$ independently with
+harmonic weight $1/(t H_{N(j)})$; setting
+\[
+  z_a := \sigma D_j a g t + s \quad (a\in L_j^*), \qquad z_0 := s;
+\]
+and recording
+\begin{align*}
+  X_0 &:= 0, \qquad
+  X_a := \begin{cases} x(z_a), & z_a\ne0,\\ 1, & z_a=0, \end{cases}
+  \quad (a\in L_j^*), \\
+  \tau_{a,c} &:= \ind[f^{-1}(z_a)<f^{-1}(z_c)] \quad (a,c\in L_j),
+\end{align*}
+with arbitrary fixed defaults (say $X_a:=1$ for $a\notin L_j$, and
+$\tau_{a,c}:=0$ whenever $a\notin L_j$ or $c\notin L_j$). Because the shift
+$s$ is not multiplied by $\sigma$, changing $\sigma$ preserves $z_0=s$ and
+couples positive and negative labels without displacing $s$.
+
+\textbf{Step 3 (Weak-$*$ extraction, TV marginal bound, and open-event transfer).}
+Because $\Q$ and $\Q^2$ are countable, $\mathcal{X}$ is compact metrizable,
+so $\{\nu_j\}$ is tight; extract a weak-$*$ convergent subsequence
+$\nu_{j_m}\Rightarrow\Prob$.
+
+\emph{Scale and sign invariance.} Fix any $h\in\Q\setminus\{0\}$ and any
+finite coordinate set $F\subset\Q$. Once $j$ is large enough that
+$F\cup hF\subseteq L_j$ and $\operatorname{supp}(|h|)\subseteq\{p_1,\dots,p_{s_j}\}$,
+replacing $(\sigma,g)$ by $(\operatorname{sgn}(h)\sigma,\,|h|g)$ while
+leaving $s$ and $t$ \emph{unchanged} transforms
+$z_{ha}=\sigma D_j(ha)gt+s=(\operatorname{sgn}(h)\sigma)D_j a(|h|g)t+s$
+into $z_a$ for every $a\in F\setminus\{0\}$ and leaves $z_0=s$ identical,
+carrying every $(X_{ha},\tau_{ha,hc})$ ($a,c\in F$) into $(X_a,\tau_{a,c})$
+on the matched subset $g\in G_j\cap|h|^{-1}G_j$ of relative size
+$1-\frac{1}{2}|(|h|G_j)\triangle G_j|/|G_j|\to1$. Since expectations of
+bounded continuous finite-coordinate test functions agree in the limit,
+$(X_{ha},\tau_{ha,hc})_{a,c\in\Q}\stackrel{d}{=}(X_a,\tau_{a,c})_{a,c\in\Q}$
+under $\Prob$.
+
+\emph{Total-variation marginal bound and inverse moment.} Write $M:=M_j$
+and $N:=N(j)>2M$. Fix any $\sigma\in\{\pm1\}$ and $g\in G_j$, and set
+$c:=D_j g\mid M$. Compare the conditional law of $z_1=\sigma ct+s$ (given
+$\sigma,g$) with the harmonic reference law $\rho_\sigma$ on the signed ray
+$\{\sigma n : 1\le n\le N\}$ assigning mass $1/(nH_N)$ to $\sigma n$. For
+every integer $n$ with $M\le n\le N-M$, the equation $\sigma ct+s=\sigma n$
+has exactly $M/c$ solutions $(s,t)$ with $s\in\{0,\dots,M-1\}$ (namely the
+$M/c$ values $s\equiv\sigma n\pmod c$, each giving an integer
+$t=(n-\sigma s)/c\in[1,N]$ because $0\le s<M\le n\le N-M$ and $c\ge1$).
+Each such solution obeys $ct=n-\sigma s\le n+M$, hence $1/t\ge c/(n+M)$, so
+the conditional mass of $z_1$ at $\sigma n$ is at least
+\[
+  \frac{1}{M}\cdot\frac{M}{c}\cdot\frac{c}{(n+M)H_N}
+  \;=\; \frac{1}{(n+M)H_N} \;\le\; \frac{1}{nH_N}.
+\]
+Therefore the common mass of the conditional law of $z_1$ and $\rho_\sigma$
+is at least
+\[
+  \sum_{n=M}^{N-M}\frac{1}{(n+M)H_N}
+  \;=\; \frac{H_N-H_{2M-1}}{H_N}
+  \;=\; 1-\frac{H_{2M-1}}{H_N},
+\]
+bounding their total variation distance by $H_{2M-1}/H_N$ uniformly in
+$(\sigma,g)$. Averaging over uniform $\sigma\in\{\pm1\}$ and $g\in G_j$,
+the total variation distance between the law of $z_1$ under $\nu_j$ and the
+symmetric harmonic law on $\Zbox(N)$ (mass $1/(2|z|H_N)$) is at most
+$H_{2M_j-1}/H_{N(j)}\le(1+\ln(2M_j))/H_{N(j)}\to0$ (since $B_j\ge M_j$).
+For any fixed $K>0$, the function $\psi_K(x):=\min(2/x,K)$ (extended by
+$\psi_K(0):=K$) is bounded by $K$ and continuous on $[0,1]$, so total
+variation yields
+$|\E_{\nu_j}[\psi_K(X_1)]-\frac{1}{2H_N}\sum_{z\in\Zbox(N)}\psi_K(x(z))/|z||\le K H_{2M_j-1}/H_{N(j)}\to0$.
+Passing to the weak-$*$ limit along $\nu_{j_m}\Rightarrow\Prob$ and applying
+Step~1 gives $\E_{\Prob}[\psi_K(X_1)]\le L_0$ for every $K>0$. Monotone
+convergence as $K\to\infty$ gives $2\E_{\Prob}[X_1^{-1}]\le L_0$, hence
+$\mu(\{0\})=0$ (and by scale invariance, $\Prob(X_a=0)=0$ for every
+$a\in\Q\setminus\{0\}$). Integrating $x^{-1}=1+\int_x^1 t^{-2}\,dt$ on
+$(0,1]$ by Tonelli's theorem yields
+$2\int_{(0,1]}x^{-1}\,d\mu(x)=2+2\int_0^1(1-S(t))\,dt/t^2$, including any
+boundary atoms of $\mu$.
+
+\emph{Open-event support transfer.} Every finite discrete coordinate
+restriction on $\{0,1\}^{\Q^2}$ is clopen, and for fixed $a,b\in\Q$ and
+rational $\delta>0$ the set
+$U_{a,b}^\delta:=\{(X,\tau)\in\mathcal{X}:|a|X_a+\delta<|b|X_b\text{ and }\tau_{a,b}=0\}$
+is \textbf{open} in $\mathcal{X}$. Fix distinct $a,b\in\Q$ and
+$\delta\in\Q_{>0}$. Once $j$ is large enough that $a,b\in L_j$, discard the
+small-$t$ prefix $t\le t_0(j):=\lceil B_j+M_j+2(M_j+1)/\delta\rceil$, whose
+harmonic mass $H_{t_0(j)}/H_{N(j)}$ tends to $0$ as $j\to\infty$. For every
+$t>t_0(j)$ (with $R:=D_j gt\ge t$ because $D_j g\ge1$):
+\begin{itemize}
+\item every nonzero $c\in L_j^*$ has $|D_j cg|\ge1$ and hence
+  $|z_c|\ge t-s>B_j\ge M_j\ge s=|z_0|$ (so $z_c\ne0$ and $X_c=x(z_c)$, with
+  $f^{-1}(z_0)<f^{-1}(z_c)$, i.e.\ $\tau_{0,c}=1$);
+\item for distinct $a,b\in L_j$, $z_a-z_b=\sigma D_j(a-b)gt\ne0$, so $\tau$
+  is a strict total order on $L_j$;
+\item every rational $4$-AP $(a,a+d,a+2d,a+3d)$ in $L_j$ with $d\ne0$ maps
+  to the non-degenerate integer $4$-AP $(z_a,z_{a+d},z_{a+2d},z_{a+3d})$
+  with step $\sigma D_j dgt\ne0$, so $\neg\code{HasMonotoneAP f 4}$ forbids
+  $\tau_{a,a+d}=\tau_{a+d,a+2d}=\tau_{a+2d,a+3d}=1$;
+\item for every nonzero $c\in L_j^*$, the reverse triangle inequality
+  $||z_c|-|c|R|\le s$, together with
+  $\pRad(z_c)\le\max(\pRad(z_c),1)\le\pRad(z_c)+1$, gives
+  \[
+    \left|\frac{\pRad(z_c)}{R}-|c|X_c\right|
+    \;\le\; \frac{1}{R}+\frac{\bigl||z_c|-|c|R\bigr|}{R}\,X_c
+    \;\le\; \frac{1+s}{R}
+    \;\le\; \frac{M_j+1}{R}
+    \;<\; \frac{\delta}{2},
+  \]
+  and at $c=0$ we likewise have
+  $|\pRad(z_0)/R-0\cdot X_0|=\pRad(s)/R\le s/R<(M_j+1)/R<\delta/2$ (using
+  $\pRad(s)\le|s|=s$). Hence $|a|X_a+\delta<|b|X_b$ forces
+  $\pRad(z_a)<\pRad(z_b)$ and therefore $f^{-1}(z_a)<f^{-1}(z_b)$
+  ($\tau_{a,b}=1$), giving $\nu_j(U_{a,b}^\delta)\le H_{t_0(j)}/H_{N(j)}\to0$.
+\end{itemize}
+By the Portmanteau theorem for open sets,
+$\Prob(O)\le\liminf_{m\to\infty}\nu_{j_m}(O)=0$ for every open set $O$
+among: each $U_{a,b}^\delta$ ($\delta\in\Q_{>0}$), $\{X_0>0\}$,
+$\{\tau_{0,a}=0\}$ ($a\ne0$), every finite total-order violation on $\tau$,
+and every monotone $4$-AP violation on $\tau$. Since
+$U_{a,b}=\bigcup_{\delta\in\Q_{>0}}U_{a,b}^\delta$ and there are only
+countably many such open sets over $a,b,d\in\Q$, their union---together with
+the countable null union $\bigcup_{a\in\Q\setminus\{0\}}\{X_a=0\}$ from
+Property~2---has $\Prob$-measure $0$.\hfill$\square$
+
+\lead{Pointwise cuts vs.\ expectation-level law substitutions} Inside the
+single probability space $(\Omega,\mathcal{F},\Prob)$ of Theorem~6.1, let
+$\Omega_0\in\mathcal{F}$ ($\Prob(\Omega_0)=1$) be the full-measure event on
+which Properties~3(i)--(iii) \emph{and} $X_a\in(0,1]$ for all
+$a\in\Q\setminus\{0\}$ hold simultaneously (so positive-bin partitions of
+$(0,1]$ are exhaustive pointwise on $\Omega_0$). Never pass signed sums of
+discontinuous indicators through weak convergence. Instead, every LP cut in
+Section~7 is first established as a Borel inequality on its \emph{raw}
+rational labels $(X_a)_{a\in F}$ holding \emph{pointwise at every
+$\omega\in\Omega_0$} (including half-open intervals $(l,h]$, with zero
+continuity assumptions on $\mu$ and zero boundary-atom issues). Taking
+$\E_{\Prob}$ over $\Omega_0$ yields an expectation inequality, and only
+\emph{after} taking expectations do we apply scale and sign invariance
+(Theorem~6.1(1)) to replace each marginal, pair, or tensor probability by
+its canonical normalized key \emph{in law}.
+
+\head{7\quad Multi-scale cut families and the $(2n+1)$ \code{Overlap} chain}
+On the full-measure event $\Omega_0$ of Theorem~6.1, write
+$P_a:=|a|X_a>0$ ($a\in\Q\setminus\{0\}$) and $P_0:=0$; strict separation
+$P_a<P_b$ forces $a\prec b$, and no rational $4$-AP can ascend under
+$\prec$. Each finite family of rational labels $F\subset\Q\setminus\{0\}$
+satisfies the finite pointwise exclusions below. Lean proofs of the pointwise
+combinatorics exist only for the lemmas in
+\path{Erdos195/PointwiseLemmas.lean} (the \code{AP4} zero start,
+\code{Fork} and \code{Fork6}, the \code{ChainT1} and \code{ZeroE} steps,
+the \code{r3Z} triple, the \code{Band4AP} quadruple, the odd-cycle bound,
+and \code{Tri}/\code{TriLow}). Theorem~6.1 and all other families are proved
+on paper only. The verifier \path{scripts/verify_195_bank.py} checks the
+certificate arithmetic in exact $\Q$ under these rules:
+\begin{itemize}
+\item \emph{Single-scale threshold exclusions (\code{F1}, \code{F3a}):}
+  \code{F1} uses the $4$-AP $(0,1,2,3)$ (forcing $P_1<P_2<P_3$ to fail),
+  while \code{F3a} uses $(1-t,1,1+t,1+2t)$ ($t\in(1,2)\cap\Q$) so three
+  threshold hits force $1-t\prec 1\prec 1+t\prec 1+2t$. At a legacy upper
+  cutoff $U_3<1$, the verifier subtracts a closed tail $[U_3,1]$, leaving
+  an open upper endpoint $(f_3,U_3)$ (unlike the half-open $(l,h]$ bins
+  used below).
+\item \emph{Difference, conditioned, and two-pivot cuts (\code{AP4},
+  \code{AP}, \code{Back}, \code{Fork6}, \code{Fork}, \code{F2}, \code{Wings}):}
+  In \code{AP4}, each step gain from $i$ to $j$ is the tail at $j$ above
+  the rescaled cap minus the tail at $i$ above that cap; a positive gain
+  forces $P_i<P_j$, so all three gains cannot be positive (and when $w=0$,
+  $0\prec a$ makes the first rise automatic via \code{forbid\_AP4\_zero\_start}).
+  \code{AP} and \code{Back} multiply by a conditioning-bin indicator
+  (requiring no division by a possibly zero probability) to supply caps or
+  charge a missing predecessor rise. In \code{Fork6} (\code{forbid\_Fork6\_scaled}),
+  four hits force the final two rises on two arms sharing distinct pivots,
+  so whichever pivot occurs first completes a monotone $4$-AP; \code{Fork},
+  \code{F2}, and \code{Wings} use the same two-arm alternative with their
+  own caps or bin selections.
+\item \emph{Gluing and pair-rectangle cuts (\code{Rect}, \code{Tri},
+  \code{TriLow}, \code{Glue}, \code{Bridge}):} \code{Rect} encodes
+  nonnegativity of $2$-D joint rectangles ($\Prob\ge0$, written as
+  $-\Prob\le0$). \code{Tri} and \code{Glue} cover a joint event by a
+  selected arm on each bin (\code{tri\_upper\_pointwise}), while
+  \code{TriLow} applies the disjoint-bin Bonferroni lower bound
+  (\code{tri\_lower\_bonferroni\_pointwise}). \code{Bridge} selects pairs
+  of disjoint bins guaranteeing the inner rise of a $4$-AP so that avoiding
+  both predecessor failure and last-link failure would force all four terms
+  to ascend; disjointness prevents overcounting.
+\item \emph{Combinatorial finite-window cuts (\code{r3Z}, \code{Band4AP},
+  \code{CoreZ}):} For \code{r3Z} ($K\le50$, $B=A+K-1$), a hit at $j$ gives
+  $P_j>j-1$ while $|j-d|\le j-1$ on guarded steps, forbidding three hits on
+  a $3$-AP and capping total hits by the exact extremal number $r_3(K)$.
+  \code{Band4AP} ($K\le30$) separates earlier and later band hits via
+  $b(K-1)<aK$, capping by exact $r_4(K)$. \code{CoreZ} tests all $2^{|J|}$
+  two-band colorings of a finite label set $J$ for a forced $3$-AP with an
+  earlier predecessor, certifying at least one miss.
+\item \emph{Odd-cycle families (\code{PairCycle}, \code{Path},
+  \code{ZeroE-ChainT1}):} Each uses Lemma~4.2 pointwise. \code{PairCycle}
+  charges the actual joint hit as the hop error around an alternating
+  product-closed cycle. \code{Path} sets $y_i=lx_i$ with ratios in $[l,u]$
+  dominated by $(2u-3)/(2-u)$, doubling the odd-cycle bound to coefficients
+  $(m-1,m+1,2m)$ and RHS $3m-1$. \code{ZeroE-ChainT1} combines free
+  $3/2$-edges (predecessor $0$, caps $a\ge1/2$, $b\ge2/3$) with paid ratios
+  in $[\max(1/b,2-a,(3-2g)/(2-g)),\,(3+2g)/(2+g)]$; verifying strict
+  product-interval overlap guarantees interior real factors, which can be
+  chosen rational by perturbing all but one paid factor and solving for
+  the last by division (a free-only side has fixed rational product).
+\item \emph{Higher-order finite diagrams (\code{Cell}):} For $3\le k\le5$
+  distinct rational labels $(a_1,\dots,a_k)\in(\Q\setminus\{0\})^k$ and
+  half-open boxes $\prod_{i=1}^k(l_i,h_i]$, \code{sign} $=-1$ encodes
+  $\Prob(\text{box})\ge0$; \code{sign} $=+1$ encodes $\Prob(\text{box})\le0$
+  and is accepted only after an exhaustive check over all $k!$ orderings of
+  $\{a_1,\dots,a_k\}$ verifies that no permutation satisfies every necessary
+  endpoint bound $|a_i|l_i<|a_j|h_j$ (for $a_i\prec a_j$, valid even at
+  rank ties) while avoiding forced monotone $4$-APs (including $w=0$ and
+  external predecessors $|w|\le|a_i|l_i$). Inclusion--exclusion expands
+  each box by the parity of upper endpoints into joint tail probabilities
+  $\Prob(\forall i,\,X_{a_i}>t_i)$ (a threshold $1$ annihilates a tail,
+  and $0$ drops the coordinate almost surely on $\Omega_0$). After taking
+  expectations, Theorem~6.1(1) justifies normalizing pair reversals and
+  common signed scalings/permutations into canonical \code{("T", ...)} keys
+  \emph{in law}.
+\end{itemize}
+
+\lead{Proposition 7.1 (Exact $(2n+1)$-chain \code{Overlap} / \code{OverlapGen} inequality)}
+Let rationals $1<l<h<3$, $0<u\le v\le1$, and an integer $n\in\N_{\ge1}$
+(restricted to $1\le n\le100$ in \path{verify_195_bank.py}) satisfy
+$(h/l)^n\ge l$. Set $e:=\max(2-l,h-2)$, $a:=v/l$, $q:=ul/(2l-1)$, and
+assume $e\le a<u$. Define the events
+\[
+  E_{\mathrm{bad}}:=\{X_1\le e \;\text{ or }\; X_1>v\},\qquad
+  B':=\{a<X_1\le u\},\qquad
+  C:=\{X_1\le q\}.
+\]
+Under any limit law $\Prob$ from Theorem~6.1,
+\begin{equation}\label{eq:overlap}
+  2n\,\Prob(e<X_1\le v)+(2n+1)\,\Prob(X_1>q)+(2n+1)\,\Prob(a<X_1\le u)
+  \;\le\; 4n+1,
+\end{equation}
+equivalently
+$\Prob(E_{\mathrm{bad}})\le(2n+1)\bigl[\Prob(E_{\mathrm{bad}})+\Prob(C)-\Prob(B')\bigr]$.
+
+\emph{Proof.} Construct rational labels $x_0:=1$ and recursively for
+$i=0,\dots,n-1$: $y_i:=hx_i$, $x_{i+1}:=\min(l,y_i/l)$, and
+$m_i:=y_i-(x_{i+1}-x_i)/2$, all in $\Q_{>0}$. Since $(h/l)^n\ge l$ and
+$y_i/x_i=h$, we have $x_n=l$ and for every $i$:
+$l\le y_i/x_i\le h$, $l\le y_i/x_{i+1}\le h$, $l\le m_i/x_i\le h$, and the
+shared endpoint identity $z_i:=2m_i-x_i=2y_i-x_{i+1}\in\Q_{>0}$. Also set
+$w_i:=2y_i-x_i\in\Q_{>0}$.
+
+For any rational scale $s\in\Q_{>0}$ define three $\{0,1\}$-indicators on
+$\Omega_0$: $G(s):=\ind_{(e,v]}(X_s)$, $M(s):=\ind_{(a,u]}(X_s)$, and
+$L(s):=\ind_{(q,1]}(X_s)$. Since $e\le a<u\le v$, we have $M(s)\le G(s)$.
+For any rational ratio $r\in[l,h]\cap\Q$ and $s\in\Q_{>0}$, the rational
+$4$-AP $\bigl((2-r)s,\,s,\,rs,\,(2r-1)s\bigr)$ has $|2-r|\le e$,
+$v\le ar$, and $ur/(2r-1)\le ul/(2l-1)=q$ (because $r\mapsto r/(2r-1)$ is
+decreasing for $r>1/2$). Hence if $G(s)=1$, $M(rs)=1$, and
+$L((2r-1)s)=1$, then
+$|(2-r)s|\le es<sX_s\le vs\le ars<rsX_{rs}\le urs\le q(2r-1)s<(2r-1)sX_{(2r-1)s}$,
+which forces a monotone $4$-AP on $\Omega_0$, contradiction. Therefore
+$G(s)+M(rs)+L((2r-1)s)\le2$ pointwise on $\Omega_0$ whenever
+$r\in[l,h]\cap\Q$ and $s\in\Q_{>0}$.
+
+Applying this to the $3n+1$ triples:
+\[
+  \begin{aligned}
+    A_i:\;& G(x_i)+M(y_i)+L(w_i)\le2, &
+    C_i:\;& G(x_i)+M(m_i)+L(z_i)\le2,\\
+    B_i:\;& G(x_{i+1})+M(y_i)+L(z_i)\le2, &
+    D_0:\;& G(x_0)+M(x_n)+L(2l-1)\le2,
+  \end{aligned}
+\]
+we claim the pointwise sum
+\[
+  S_n := 2\sum_{i=0}^{n-1}G(x_i)+M(x_n)+L(2l-1)
+        +\sum_{i=0}^{n-1}\bigl(M(m_i)+M(y_i)+L(z_i)+L(w_i)\bigr)
+  \;\le\; 4n+1.
+\]
+Indeed, summing $A_i+C_i$ over $0\le i<n$ yields
+$2\sum_{i=0}^{n-1}G(x_i)+\sum_{i=0}^{n-1}(M(m_i)+M(y_i)+L(z_i)+L(w_i))\le 4n$,
+so $S_n\le 4n+2$ trivially, and $S_n=4n+2$ requires $M(x_n)=L(2l-1)=1$ plus
+equality in every $A_i$ and $C_i$. From $D_0$ and $M(x_n)=L(2l-1)=1$ we get
+$G(x_0)=0$, so $A_0=2$ and $C_0=2$ force $M(y_0)=L(w_0)=M(m_0)=L(z_0)=1$;
+then $B_0\le2$ forces $G(x_1)=0$. By induction on $i=0,\dots,n-1$,
+$G(x_i)=0$ for all $i\le n$, contradicting $1=M(x_n)\le G(x_n)$. Thus
+$S_n\le 4n+1$ pointwise on $\Omega_0$. Taking $\E_{\Prob}$ and using scale
+invariance (Theorem~6.1(1)) yields \eqref{eq:overlap}. Substituting
+$\Prob(e<X_1\le v)=1-\Prob(E_{\mathrm{bad}})$ and $\Prob(X_1>q)=1-\Prob(C)$
+gives the equivalent form.\hfill$\square$
+
+\head{8\quad Exact rational multi-scale LP certificates and accounting}
+In Theorem~6.1, let $y_j\in\Q_{>0}$ be positive dual multipliers on a finite
+list of valid cuts $\E_{\Prob}[g_j]\le\beta_j$ (where each $g_j$ is the
+full random expression on $\Omega_0$). After applying scale and sign
+invariance in expectation so that all canonical pairwise and tensor terms
+cancel identically to zero, we obtain a surviving piecewise-constant
+marginal function $h_{\mathrm{marg}}:(0,1]\to\Q$ satisfying
+$\sum_j y_j(\E_{\Prob}[g_j]-\beta_j)=\E_{\Prob}[h_{\mathrm{marg}}(X_1)]-\sum_j y_j\beta_j\le0$.
+Adding this nonpositive quantity to $2\E_{\Prob}[X_1^{-1}]$ yields
+\[
+  \inf_{x\in(0,1]}\left(\frac{2}{x}+h_{\mathrm{marg}}(x)-\sum_j y_j\beta_j\right)
+  \;\le\; 2\E_{\Prob}[X_1^{-1}] \;\le\; L_0.
+\]
+On each open cell $(p_{i-1},p_i)$, $2/x$ decreases strictly to its left
+limit at $p_i$; the verifier checks that left limit, adds any closed-tail
+coefficients at $p_i$, checks the exact point $p_i$, and then adds strict-tail
+coefficients, handling boundary atoms even at $x=1$.
+
+\lead{Exact verified rational bounds}
+\begin{itemize}
+\item \textbf{Primary Tier~2 certificate (\path{cert_multiscale_b_r5.json}):}
+  $79{,}794$ positive dual rows, $45$ anchors, $982$ breakpoints including
+  $0$ and $1$ ($981$ positive breakpoints), worst region open $(0,1/400)$,
+  exact rational value $q_{\mathrm{ms}}=N_{\mathrm{ms}}/D_{\mathrm{ms}}$ with
+  {\small
+  \begin{align*}
+    N_{\mathrm{ms}} &= 743726284215334595796358811333810824675560\cdot 10^{40}\\
+    &\quad + 0264779471393112385760621122407933607403,\\
+    D_{\mathrm{ms}} &= 198931519678086411093952117596559215791855\cdot 10^{40}\\
+    &\quad + 6084488918488513087897946576913732664600,
+  \end{align*}}%
+  whose exact downward truncation is $3.738604548031\dots>3.7386045480$.
+\item \textbf{Secondary Tier~2 certificate (\path{attempt_10_cert.json}):}
+  $86{,}104$ positive dual rows, $43$ anchors, $1{,}475$ breakpoints including
+  $0$ and $1$ ($1{,}474$ positive), worst region open $(0,1/500)$,
+  exact rational value $q_{10}=N_{10}/D_{10}$ with
+  {\small
+  \begin{align*}
+    N_{10} &= 42527584133030238517862029811016010356732051381\cdot 10^{48}\\
+    &\quad + 529764005621226197192417094063972681224186200589,\\
+    D_{10} &= 11437276801592218247984834726497703845634821646\cdot 10^{48}\\
+    &\quad + 622928056538668731316860235621710941936587960000,
+  \end{align*}}%
+  whose exact downward truncation is $3.718331283816\dots>3.71833128$.
+\item \textbf{Intermediate Tier~2 certificate (\path{attempt_9_cert.json}):}
+  $61{,}521$ positive dual rows, $36$ anchors, $1{,}319$ breakpoints including
+  $0$ and $1$ ($1{,}318$ positive), worst region open $(0,1/250)$, downward
+  truncation $3.7129317255$.
+\item \textbf{Historical baseline (\path{verify_195_bound.py}):} $36$
+  single-scale rows, $70$ breakpoints including $0$ and $1$ ($69$ positive,
+  correcting an earlier docstring figure of $125$), with exact rational value
+  \[
+    \frac{153022839807172747}{44716997325000000} = 3.4220285117\dots < 3.422028512
+  \]
+  (strictly below the upward-rounded decimal $3.422028512$, so only our
+  stronger Tier~1 Lean theorem \id{erdos_195_rank_growth_ge_baseline_uncond}
+  establishes $\ge3.422028512$ unconditionally via $6903/2000=3.4515$).
+\end{itemize}
+
+\lead{Dual positive support vs.\ primal pool} The table below records exact
+serialized row counts by constraint family (the bottom row aggregates
+\code{F1}, \code{F2}, \code{r3Z}, \code{CoreZ}, \code{Band4AP}, and
+\code{PairCycle}, where \code{PairCycle} uses a pair key).
+In \path{attempt_10_cert.json}, the positive dual support uses zero
+\code{Glue}, \code{Bridge}, \code{Wings}, \code{PairCycle}, or
+$3$-variable \code{Cell} rows (its $802$ \code{Cell} rows consist of $267$
+$4$-variable and $535$ $5$-variable rows); those families appear in the
+$14{,}427$-row explicit primal list \path{attempt_10_primal.json} with zero
+dual weight (the \code{Rect} dash reflects that \path{attempt_10_primal.json}
+omits automatically generated rectangles; the archived replay generates
+$258{,}232$ oriented rectangles across $160{,}256$ pairs and $1{,}903$ higher
+tails, matching the exact $\#10$ dual fraction). By contrast,
+\path{cert_multiscale_b_r5.json} places positive weight on \code{Bridge}
+($2$), \code{Glue} ($43$), and all three \code{Cell} arities ($2{,}070$
+$3$-var, $4{,}291$ $4$-var, $12{,}545$ $5$-var).
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Constraint family & \path{cert_multiscale_b_r5} & \path{attempt_10_cert} & \path{attempt_10_primal}\\
+\midrule
+\code{Rect} & $59{,}035$ & $83{,}071$ & ---\\
+\code{Cell} ($3/4/5$-var) & $18{,}906$ ($2070/4291/12545$) & $802$ ($0/267/535$) & $3{,}674$ ($233/632/2809$)\\
+\code{AP4} & $1{,}312$ & $1{,}848$ & $5{,}762$\\
+\code{AP} / \code{Fork} / \code{Back} & $303 / 36 / 12$ & $175 / 17 / 6$ & $592 / 73 / 19$\\
+\code{Fork6} & $75$ & $118$ & $713$\\
+\code{F3a} & $31$ & $51$ & $2{,}226$\\
+\code{Tri} / \code{TriLow} & $38 / 1$ & $12 / 2$ & $187 / 182$\\
+\code{Glue} / \code{Bridge} / \code{Wings} & $43 / 2 / 0$ & $0 / 0 / 0$ & $2 / 1 / 1$\\
+\code{Path} / \code{ZeroE-ChainT1} & $0 / 0$ & $1 / 1$ & $71 / 81$\\
+Other explicit rows (\code{F1}--\code{PairCycle}) & $0$ & $0$ & $843$\\
+\midrule
+Total rows & $79{,}794$ & $86{,}104$ & $14{,}427$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\head{9\quad Continuum relaxation diagnostics and out-of-pool refutations}
+To diagnose how much slack remained inside individual finite LP pools, the
+research archive (whose search scripts are not included in this
+repository) includes two atomic relaxation witnesses:
+\path{attempt_8_ceiling.json} ($27$ atoms, tested against the $\#8$ primal
+pool in an archived ceiling script) and
+\path{attempt_10_ceiling.json} ($29$ atoms, tested against the $\#9$/$\#10$
+pools in a second archived ceiling script), with exact inverse moments
+\begin{align*}
+  2\E_{c_8}[X^{-1}] &= \frac{134327972226455567691212568197}{35887733785257199578705772800} = 3.7430051457\dots,\\
+  2\E_{c_{10}}[X^{-1}] &= \frac{6569458678741692371389}{1737900126219389932800} = 3.7801128958\dots
+\end{align*}
+
+\lead{Scope warning} Neither witness is an upper bound on Erd\H{o}s \#195
+or on the full multi-scale LP: each is feasible only for its respective
+finite pool plus selected $1$-D continuum envelopes, and each is
+\emph{explicitly refuted} by valid out-of-pool inequalities.
+
+\lead{Unadjusted \code{CoreZ} check on \path{attempt_10_ceiling.json}}
+The two archived ceiling scripts added an ad~hoc $+1/12$ adjustment above
+$0.4142$ when comparing against a $2/3$ cap. In \path{verify_195_bank.py},
+we instead check the exact unadjusted monochromatic \code{CoreZ} sufficient
+envelopes on \path{attempt_10_ceiling.json} with zero heuristic adjustment:
+$4/5$ for $a\le 4142/10000$ (a conservative rational cutoff below
+$\sqrt{2}-1$, excluding core sizes $\ge5$), $3/4$ for
+$4142/10000<a\le 1/2$ (four-element cores), and the \emph{unadjusted} $2/3$
+cap for all atoms $a>1/2$ (three-element cores). On
+\path{attempt_10_ceiling.json}, the unadjusted slack is \emph{nonnegative
+everywhere} (exact slack $0$ at $a=2/7$; positive slack
+$95447929090250281/1379285814459833280$ at $a=5/12$ on
+$(4142/10000,1/2]$), and \emph{strictly positive above $1/2$}, where the
+minimum unadjusted slack is
+$16472338827391721/229880969076638880=0.0716559482\dots$ (attained at
+$a=3/5$).
+
+\lead{Explicit out-of-pool refutations} Both relaxation witnesses fail valid
+Erd\H{o}s \#195 constraints outside their respective pools; each peak
+refuting cut below is verified directly in exact $\Q$ by
+\path{verify_195_bank.py}, while the candidate counts come from the
+archived out-of-pool scans (which do not exhaust all possible conditional
+laws). Write $c_8$ for \path{attempt_8_ceiling.json} and $c_{10}$ for
+\path{attempt_10_ceiling.json}. Their primary $1$-D refutations have exact
+excesses
+\begin{align*}
+  \text{Marginal \code{AP4} on } c_8:\quad &
+  \frac{2263285213525779877129}{72824135116187499145101} = 0.0310787791\dots,\\
+  \text{\code{Overlap} on } c_{10}:\quad &
+  \frac{41415541535772275}{137928581445983328} = 0.3002680162\dots,
+\end{align*}
+and the table below lists both $1$-D refutations together with the peak
+out-of-pool $2$-D conditional refutations on $c_{10}$ (for \code{Tri}, mask
+$34420834304$ applies to the $35$-anchor partition from $1/200$ to $5/6$
+encoded in \path{verify_195_bank.py}, whereas \code{TriLow} uses mask $24$
+on the distinct $7$-anchor partition
+$\{2/7,7/23,1/3,3/7,4/5,17/21,5/6\}$):
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Witness & Refuting cut (outside pool) & Excess (trunc.) & Scan evidence\\
+\midrule
+$c_8$ & Marginal \code{AP4} $(0,1,1,\tfrac{62}{55},1,\tfrac{15}{22},\tfrac{11}{17})$ & $0.0310787791$ & Exact marginal refutation\\
+$c_{10}$ & \code{Overlap} $(\tfrac{107}{50},\tfrac{2199}{1000},\tfrac{11}{16},\tfrac{11}{17},28)$ & $0.3002680162$ & Exact $1$-D refutation\\
+$c_{10}$ & Cond.\ \code{AP4} $(\tfrac{5}{6},1,\tfrac{4}{11},\tfrac{5}{11},1,1,1)$ & $0.2280657896$ & Peak of $1{,}591 / 3{,}281$ scanned\\
+$c_{10}$ & Cond.\ \code{Fork6} $(\tfrac{5}{6},1,-\tfrac{3}{5},\tfrac{3}{5},1,1,1,\tfrac{2}{3})$ & $0.0679177628$ & Peak of $135 / 446$ scanned\\
+$c_{10}$ & Cond.\ \code{Tri} $(\tfrac{1}{2},\tfrac{7}{11},\tfrac{17}{21},\tfrac{9}{14},34420834304)$ & $0.2307608513$ & Peak of $183{,}195 / 1{,}405{,}991$ scanned\\
+$c_{10}$ & Cond.\ \code{TriLow} $(-\tfrac{13}{7},-\tfrac{6}{7},\tfrac{6}{13},\tfrac{7}{11},24)$ & $0.2516400724$ & Peak of $275{,}807 / 1{,}405{,}991$ scanned\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each indicated violated cut excludes this witness. Whether such cuts
+improve the optimum remains open.
+
+\head{10\quad Lean~4 architecture, verification, and reproducibility}
+The formalization is the Lean~4 library \path{Erdos195/} (Lean~4 and
+Mathlib \code{v4.34.1} \cite{Lean4}), built as a default target in
+\path{lakefile.toml}, which disables \code{autoImplicit} and
+\code{relaxedAutoImplicit}. Warnings are escalated to errors by the flag
+\id{-DwarningAsError=true} in the explicit Lean commands below, and
+\path{verify.sh} fails on any build warning. The modules under
+\path{Erdos195/} and the root audit file have the following roles:
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Role\\
+\midrule
+\path{Definitions.lean} & Upstream \code{HasMonotoneAP} and \code{Erdos195Set} (untouched)\\
+\path{Bounds.lean} & Verbatim \code{T\_Z}, \code{rank\_growth\_ge\_stmt}, upstream variants\\
+\path{PointwiseLemmas.lean} & Finite pointwise 4-AP forcing, \code{odd\_cycle\_chain\_bound}, \code{Tri}/\code{TriLow}\\
+\path{RankGrowth.lean} & Credit telescoping, shifted averaging, \code{F3a}, \code{ChainT1}, \code{uncondCertR5}\\
+\path{MainTheorem.lean} & Top-level exports under \code{Erdos195.*} (imported by \path{Erdos195.lean})\\
+\path{Audit.lean} & Complete \code{\#print axioms} audit ($49$ \#195 declarations)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Every audited declaration in \path{Audit.lean} uses only the three standard
+axioms [\code{propext}, \code{Classical.choice}, \code{Quot.sound}]:
+\begin{itemize}
+\item The promoted public intermediate lemmas \code{harmonic\_bound\_F3a},
+  \code{forbid\_ChainT1\_hop}, and \code{harmonic\_bound\_ChainT1} are all
+  audited directly in \path{Audit.lean}.
+\item The three \code{rfl}-reduced certificate theorems
+  (\code{uncondCertR5\_valid}, \code{uncondCertR5\_fast\_ok}, and
+  \code{uncondCertR5\_pen\_eq}) depend on \code{[propext]} alone, while
+  \code{bounds\_stub} uses no axioms.
+\end{itemize}
+
+\begin{sloppypar}
+\lead{Hardened pure-stdlib Python verifier} The standalone verifier
+\path{scripts/verify_195_bank.py} is safe under \code{python3 -O} (zero
+bare \code{assert} statements) and is invoked by \path{verify.sh}. It is an
+exact \code{fractions.Fraction} verifier with a strict JSON parser rejecting
+duplicate keys (\code{object\_pairs\_hook}), float literals, non-finite
+constants, and unknown top-level or per-constraint keys. It requires
+explicit \code{--cert <path>} or \code{--self-test}. Its \code{--self-test}
+mode parses \code{uncondCertR5} directly from
+\path{Erdos195/RankGrowth.lean}, verifies
+\mbox{\path{cert_multiscale_b_r5.json}}, \path{attempt_10_cert.json},
+and \path{attempt_9_cert.json}, audits $\#10$ dual support vs.\ primal
+pool, verifies the unadjusted \code{CoreZ} envelopes on
+\path{attempt_10_ceiling.json} and the exact peak out-of-pool refutations
+on both ceiling witnesses, checks an embedded copy of the $36$-row legacy
+\path{verify_195_bound.py} baseline, and rejects $17$ planted negative
+controls. The script \path{verify.sh} also scans every Lean source for
+forbidden tokens (\code{sorry}, \code{admit}, \code{native\_decide},
+\code{unsafe}, \code{axiom} declarations), builds the library, and checks
+the \code{\#print axioms} output of \path{Audit.lean}.
+\end{sloppypar}
+
+\lead{Reproducing the verification} From the repository root with Lean~4
+and Python~3 available, run:
+{\small\begin{verbatim}
+lake build
+lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false \
+  -DwarningAsError=true Audit.lean
+./verify.sh
+shasum -a 256 -c data/SHA256SUMS
+\end{verbatim}}
+
+\lead{Review trail and AI disclosure} Gemini~4 Neon and Codex GPT-6.3
+Astra assisted with the constructions, Lean~4 formalization, Python
+verifiers, and preparation of this note. Claude Opus~5.5 assembled the
+public repository and adjusted this note's metadata, paths and wording.
+Blind adversarial reviews used two model families (Codex GPT-6.3 Astra and
+Gemini~4, the latter with an independent first-principles check script).
+Subsequent audits found gaps in the Section~6 proof (sign invariance under
+negative rescaling, the inverse-moment estimate, and the F\o lner bound),
+as well as issues in the Section~9 \code{CoreZ} slack wording, the
+bibliography and checker edge cases. All are addressed in this revision,
+and the repaired Section~6 proof was checked again by two independent
+reviews. These reviews are not machine-checked, and the review reports are
+not part of this repository. Everything outside Tier~1 is a proof on paper
+together with exact-arithmetic replays of stored certificates.
+
+\newpage
+\makeatletter
+\def\@bibitem#1{\@lbibitem[#1]{#1}}
+\let\oldbib\thebibliography
+\renewcommand{\thebibliography}[1]{\oldbib{Palomar195}\setlength{\itemsep}{3pt}}
+\makeatother
+\begingroup
+\small
+\raggedright
+\bibliographystyle{unsrt}
+\bibliography{erdos195_references}
+\endgroup
+\end{document}
