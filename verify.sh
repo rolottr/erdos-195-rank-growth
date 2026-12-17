@@ -77,7 +77,10 @@ for name, ax in rows:
     extra = {a.strip() for a in ax.split(",") if a.strip()} - allowed
     if extra:
         sys.exit(f"audit: {name} uses {sorted(extra)}")
-headline = [
+required = [
+    "Erdos195.MultiScale.uncond_multiscale_rank_growth",
+    "Erdos195.erdos_195_rank_growth_ge_36563_10000",
+    "Erdos195.erdos_195_ereal_limsup_ge_36563_10000",
     "Erdos195.erdos_195_rank_growth_ge_three",
     "Erdos195.erdos_195_rank_growth_ge_6903_2000",
     "Erdos195.erdos_195_ereal_limsup_ge_6903_2000",
@@ -86,10 +89,10 @@ headline = [
     "Erdos195.erdos_195_rank_growth_ge_certZ_uncond",
 ]
 found = dict(rows)
-missing = [n for n in headline if n not in found]
+missing = [n for n in required if n not in found]
 if missing:
     sys.exit(f"audit: missing headline declarations {missing}")
-for n in headline:
+for n in required:
     print(f"  {n}: [{found[n]}]")
 print(f"audit OK ({len(rows)} declarations, axioms within {sorted(allowed)})")
 PYEOF

@@ -1114,7 +1114,7 @@ theorem checkFastCert_sound {M D VNum : ℕ} {fcs : List FCon} {fbps : List FFra
 
 /-! ### Part 5B: Universal Scale-Shift Harmonic Averaging (`harmonic_scale_shift_Zbox`) -/
 
-private theorem sum_le_sum_of_inj_prod {α β : Type*} [DecidableEq α] [DecidableEq β]
+theorem sum_le_sum_of_inj_prod {α β : Type*} [DecidableEq α] [DecidableEq β]
     {s : Finset α} {t : Finset β} {g : α → β} {a : α → ℝ} {b : β → ℝ}
     (hmap : ∀ x ∈ s, g x ∈ t) (hinj : Set.InjOn g s)
     (hle : ∀ x ∈ s, a x ≤ b (g x)) (hb0 : ∀ y ∈ t, 0 ≤ b y) :
@@ -1300,7 +1300,7 @@ theorem harmonic_scale_shift_Zbox (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (h
 
 /-! ### Part 5C: Unconditional Pointwise & Harmonic Bounds for `F3a_strict` -/
 
-private theorem pRad_gt_of_xZ_gt (f : ℕ ≃ ℤ) {z : ℤ} {α : ℝ} (hz : z ≠ 0)
+theorem pRad_gt_of_xZ_gt (f : ℕ ≃ ℤ) {z : ℤ} {α : ℝ} (hz : z ≠ 0)
     (hx : α < xZ f z) (h1 : 1 < α * (z.natAbs : ℝ)) :
     α * (z.natAbs : ℝ) < (pRad f z : ℝ) := by
   unfold xZ at hx
@@ -1312,7 +1312,7 @@ private theorem pRad_gt_of_xZ_gt (f : ℕ ≃ ℤ) {z : ℤ} {α : ℝ} (hz : z 
   have heq : max (pRad f z) 1 = pRad f z := max_eq_left hp1
   rwa [heq] at hmax
 
-private theorem pRad_le_of_xZ_le (f : ℕ ≃ ℤ) {z : ℤ} {β : ℝ} (hz : z ≠ 0)
+theorem pRad_le_of_xZ_le (f : ℕ ≃ ℤ) {z : ℤ} {β : ℝ} (hz : z ≠ 0)
     (hx : xZ f z ≤ β) :
     (pRad f z : ℝ) ≤ β * (z.natAbs : ℝ) := by
   unfold xZ at hx

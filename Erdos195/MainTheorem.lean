@@ -1,6 +1,7 @@
 import Erdos195.Bounds
 import Erdos195.PointwiseLemmas
 import Erdos195.RankGrowth
+import Erdos195.MultiScaleCertificate
 
 /-!
 # Main Theorems — Erdős Problem #195 (One-Sided Monotone 4-AP Rank Growth)
@@ -15,6 +16,8 @@ and `google-deepmind/formal-conjectures`. They are unconditional in the sense th
 beyond avoiding monotone 4-APs (zero `DensityHyp` or weak-* limit assumptions). The class of such
 `f` is not known to be non-empty: if it is empty (answer 4), the theorems hold vacuously
 (`erdos_195_rank_growth_of_four_eq_sSup`).
+- `Erdos195.erdos_195_rank_growth_ge_36563_10000` and its extended-real companion give
+  the multiscale bound `36563/10000 = 3.6563`.
 - `Erdos195.erdos_195_rank_growth_ge_three`: elementary standalone `limsup T_Z(f, r)/r ≥ 3`.
 - `Erdos195.erdos_195_rank_growth_ge_6903_2000`: unconditional pure-kernel dual-certificate
   theorem `limsup T_Z(f, r)/r ≥ 6903/2000 = 3.4515 > 2 + √2`.
@@ -43,9 +46,7 @@ theorem erdos_195_ereal_limsup_ge_three (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
   RankGrowth.erdos_195_ereal_limsup_ge_three f hf
 
-/-- **Headline Unconditional Pure-Kernel Theorem (`6903 / 2000 = 3.4515 > 2 + √2`):**
-every one-sided bijection `f : ℕ ≃ ℤ` avoiding monotone 4-APs satisfies
-$\limsup_{r \to \infty} T_{\mathbb{Z}}(f, r) / r \ge 6903 / 2000$. -/
+/-- Single-scale certificate bound for bijections avoiding monotone four-term progressions. -/
 theorem erdos_195_rank_growth_ge_6903_2000 : erdos_195_rank_growth_ge_stmt (6903 / 2000) :=
   RankGrowth.erdos_195_rank_growth_ge_6903_2000
 
@@ -65,12 +66,20 @@ theorem erdos_195_ereal_limsup_ge_6903_2000 (f : ℕ ≃ ℤ) (hf : ¬ HasMonoto
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
   RankGrowth.erdos_195_ereal_limsup_ge_6903_2000 f hf
 
-/-- **Headline Unconditional Strict `EReal` `Filter.limsup` Theorem (`> 2 + √2`):**
-for every one-sided bijection `f : ℕ ≃ ℤ` avoiding monotone 4-APs,
-`2 + √2 < limsup_{r → ∞} T_Z(f, r) / r` in `EReal` (zero `DensityHyp`). -/
+/-- The single-scale bound exceeds `2 + √2` in the extended reals. -/
 theorem erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
     ((2 + Real.sqrt 2 : ℝ) : EReal) <
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
   RankGrowth.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond f hf
+
+/-- Multiscale certificate bound for bijections avoiding monotone four-term progressions. -/
+theorem erdos_195_rank_growth_ge_36563_10000 : erdos_195_rank_growth_ge_stmt (36563 / 10000) :=
+  MultiScale.erdos_195_rank_growth_ge_36563_10000
+
+/-- Extended-real limsup form of the multiscale certificate bound. -/
+theorem erdos_195_ereal_limsup_ge_36563_10000 (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+    (((36563 / 10000 : ℚ) : ℝ) : EReal) ≤
+      Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
+  erdos_195_rank_growth_implies_ereal_limsup erdos_195_rank_growth_ge_36563_10000 f hf
 
 end Erdos195

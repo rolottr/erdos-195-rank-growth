@@ -63,3 +63,6 @@ example : Prop := Erdos195.erdos_195_three_le_stmt
 #print axioms Erdos195.erdos_195_rank_growth_ge_baseline_uncond
 #print axioms Erdos195.erdos_195_ereal_limsup_ge_6903_2000
 #print axioms Erdos195.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond
+#print axioms Erdos195.MultiScale.uncond_multiscale_rank_growth
+#print axioms Erdos195.erdos_195_rank_growth_ge_36563_10000
+#print axioms Erdos195.erdos_195_ereal_limsup_ge_36563_10000
