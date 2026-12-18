@@ -17,7 +17,8 @@ Exact upstream-compatible pure-kernel Lean 4 specification, frozen against
 /--
 A list version of `Set.IsAPOfLengthWith`. Useful when order preservation is required, for example
 when considering images under arbitrary functions.
-Verbatim from `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`.
+Copied from `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`: same body; the binders
+`{α} [AddCommMonoid α]` that upstream takes from its `variable` line are written out.
 -/
 def List.IsAPOfLengthWith {α : Type*} [AddCommMonoid α] (s : List α) (l : ℕ) (a d : α) : Prop :=
   s = (List.range l).map (fun n ↦ a + n • d) ∨
@@ -26,7 +27,8 @@ def List.IsAPOfLengthWith {α : Type*} [AddCommMonoid α] (s : List α) (l : ℕ
 /--
 A list version of `Set.IsAPOfLength`. Useful when order preservation is required, for example
 when considering images under arbitrary functions.
-Verbatim from `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`.
+Copied from `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`: same body; the binders
+`{α} [AddCommMonoid α]` that upstream takes from its `variable` line are written out.
 -/
 def List.IsAPOfLength {α : Type*} [AddCommMonoid α] (s : List α) (l : ℕ) : Prop :=
   ∃ a d : α, s.IsAPOfLengthWith l a d
@@ -35,7 +37,8 @@ def List.IsAPOfLength {α : Type*} [AddCommMonoid α] (s : List α) (l : ℕ) : 
 A function `f : β → α` has a monotone `k`-term arithmetic progression if there exists a choice
 of indices `b 1 < b 2 < ... < b k` such that the subsequence `f (b i)` forms an increasing or
 decreasing arithmetic progression of length `k`.
-Verbatim from `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`.
+Copied from `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`: same body; the binders
+`{α} [AddCommMonoid α]` that upstream takes from its `variable` line are written out.
 -/
 def HasMonotoneAP {α : Type*} [AddCommMonoid α] {β : Type*} [Preorder β] (f : β → α) (k : ℕ) :
     Prop :=

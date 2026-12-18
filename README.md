@@ -1,6 +1,6 @@
 # Erdős Problem #195: rank-growth lower bounds for monotone 4-AP-free permutations of ℤ
 
-Version 1.1.0 — preliminary: statement checked independently, wording review may follow.
+Version 1.1.0 — preliminary: statement checked in a separate session (the repository's record does not name the checker), wording review may follow.
 
 A Lean 4 (`v4.34.1`) and Mathlib (`v4.34.1`) proof that every permutation of the integers without monotone 4-term arithmetic progressions, if one exists, satisfies $\limsup_{r\to\infty} T(r)/r \ge 36563/10000 = 3.6563$, where $T(r)$ is the last position at which an integer of $[-r, r]$ appears. A companion note proves on paper, with an exact rational certificate, the stronger bound $3.7386$ (its Theorem 2). A standard-library Python verifier replays the certificates in exact arithmetic.
 
@@ -18,7 +18,7 @@ the last position at which an integer of $[-r, r]$ appears. Since $[-r, r]$ has 
 
 An analogy: think of $f$ as a queue in which every integer must eventually be served. The bound says that any queue order avoiding monotone 4-term progressions must, again and again, keep some small integers waiting while it serves more than three times as many others.
 
-The Lean definitions of `HasMonotoneAP`, `List.IsAPOfLength`, `List.IsAPOfLengthWith` and the set `Erdos195Set` in `Erdos195/Definitions.lean` are textually identical to those of [google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures) at commit `498eb19b85f394eab719c8fc271bc37ca251569b` (files `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean` and `FormalConjectures/ErdosProblems/195.lean`). This was checked by comparing the text, not by a Lean proof: this repository depends on Mathlib only.
+The Lean definitions of `HasMonotoneAP`, `List.IsAPOfLength`, `List.IsAPOfLengthWith` and the set `Erdos195Set` in `Erdos195/Definitions.lean` are copies of those of [google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures) at commit `498eb19b85f394eab719c8fc271bc37ca251569b` (files `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean` and `FormalConjectures/ErdosProblems/195.lean`): the defining bodies are the same, the binders that upstream takes from its `variable` line are written out, and `Erdos195Set` is a name for the set that upstream writes inline. This was checked by comparing the text, not by a Lean proof: this repository depends on Mathlib only.
 
 The rank-growth statement itself is our own formulation. `T_Z` and `erdos_195_rank_growth_ge_stmt` (in `Erdos195/Bounds.lean`) do not occur in formal-conjectures, which states only the question for which $k$ every bijection has a monotone $k$-term progression, plus the solved bounds $k \le 5$ and $k \le 4$. The link to the upstream question is proved in Lean: `erdos_195_rank_growth_of_four_eq_sSup` shows that if the answer is 4 then the rank-growth statement holds vacuously for every $q$, and `sSup_le_three_of_not_rank_growth` shows that refuting it for any $q$ would prove the answer is at most 3.
 
@@ -115,11 +115,13 @@ theorem and both public forms of the new bound.
 
 ## Provenance of version 1.0.0
 
-The repository was assembled from a private development tree. The Lean files, the note, the verifier and every file in `data/` except one come from development commit `0f1102e6bdfaeb90fd2d765c3946a9cdad42a827`. The improved certificate `data/attempt_14_cert.json` (row 4) does not exist at that commit. It comes from the later development commit `c2f45bd`, where the file has git blob id `154522dc1358da3ab6e3474e0fa98b27c30c3537` and SHA-256 `a68b099459c6ee4feaa2ffcb3c044f6d60865210603cb3289bfa6806cbbd8a71` (also listed in `data/SHA256SUMS`). For version 1.0.0 the Lean files changed only in comments, the verifier only in file paths and comments, and the note as described below.
+The repository was assembled from a private development repository. The Lean files, the note, the verifier and every file in `data/` except one come from one state of that repository (commit hashes omitted). The improved certificate `data/attempt_14_cert.json` (row 4) does not exist there. It comes from a later state of the same repository, where the file has git blob id `154522dc1358da3ab6e3474e0fa98b27c30c3537` and SHA-256 `a68b099459c6ee4feaa2ffcb3c044f6d60865210603cb3289bfa6806cbbd8a71` (also listed in `data/SHA256SUMS`). For version 1.0.0 the Lean files changed only in comments, the verifier only in file paths and comments, and the note as described below.
 
 ## Companion note
 
 `paper/erdos195_rank_growth.tex` and `.pdf` (bibliography `paper/erdos195_references.bib`): the proofs of the version 1.0.0 Lean results in prose, the transfer theorem (Section 6), the cut families (Section 7), the certificate accounting (Section 8) and the relaxation diagnostics (Section 9). For version 1.0.0 only wording was changed: the author line, subtitle and footer, file paths, the description of the verification scripts, the wording about which parts are machine-checked (Section 7 now says which pointwise lemmas have Lean proofs), a scope paragraph on vacuity, on the meaning of "unconditional" and on $2 + \sqrt{2}$, the removal of one upward-rounded decimal that was labelled as rounding, and three bibliography DOIs. The mathematics, Theorem 2 and the lower bounds are unchanged.
+
+The note describes version 1.0.0: its subtitle and Theorem 1 state the Lean bound $6903/2000 = 3.4515$ of that version. Version 1.1.0 proves $36563/10000 = 3.6563$ in Lean. The note was not updated for version 1.1.0 and says so in a scope paragraph.
 
 ## Repository layout
 

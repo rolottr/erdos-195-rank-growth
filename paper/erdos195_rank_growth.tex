@@ -75,6 +75,15 @@ We found no bound on $\limsup_{r\to\infty}\TRad(f,r)/r$ beyond the
 pigeonhole bound $2$ in the literature. The value $2+\sqrt{2}$ quoted below
 is an internal milestone of this work, not a published barrier.
 
+\lead{Version scope (added 18 December 2026)} This note describes version 1.0.0 of
+the repository. Its headline bound is the one that version proves in Lean
+(Theorem~1: $6903/2000$), and its module table and audit counts are those of that
+version. Since version 1.1.0 (17 December 2026) the repository proves the
+stronger bound
+$\limsup_{r\to\infty}\TRad(f,r)/r\ge 36563/10000=3.6563$ in Lean
+(\id{Erdos195.erdos_195_rank_growth_ge_36563_10000}). The mathematics below is
+that of version 1.0.0 and was not revised for version 1.1.0.
+
 \head{1\quad Main results and epistemic tiers}
 We organize our bounds into two cleanly separated verification tiers.
 Tier~1 is a self-contained, completely unconditional ZFC proof verified
@@ -126,12 +135,13 @@ Pigeonhole (\code{two\_mul\_le\_T\_Z}) & $2$ (exact) & --- & --- & Tier~1 (Lean~
 Standalone \code{F1(1)} (\code{ge\_three}) & $3$ (exact) & $1$ & $2$ thresholds & Tier~1 (Lean~4 kernel)\\
 \code{uncondCertR5} (\code{ge\_6903\_2000}) & $6903/2000=3.4515$ & $28$ & $71$ pos. & Tier~1 (Lean~4 kernel)\\
 \midrule
-Legacy (\path{verify_195_bound.py}) & $>3.4220285117$ & $36$ & $70$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
+Legacy baseline & $>3.4220285117$ & $36$ & $70$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
 \path{attempt_9_cert.json} & $>3.7129317255$ & $61{,}521$ & $1{,}319$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
 \path{attempt_10_cert.json} & $>3.7183312838$ & $86{,}104$ & $1{,}475$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
 \path{cert_multiscale_b_r5.json} & $>3.7386045480$ & $79{,}794$ & $982$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
 \bottomrule
 \end{tabular}
+\par\smallskip The legacy baseline certificate is embedded in \path{scripts/verify_195_bank.py}.
 \end{center}
 
 \lead{Context and prior work} Davis, Entringer, Graham, and Simmons
@@ -854,7 +864,7 @@ coefficients, handling boundary atoms even at $x=1$.
   $61{,}521$ positive dual rows, $36$ anchors, $1{,}319$ breakpoints including
   $0$ and $1$ ($1{,}318$ positive), worst region open $(0,1/250)$, downward
   truncation $3.7129317255$.
-\item \textbf{Historical baseline (\path{verify_195_bound.py}):} $36$
+\item \textbf{Historical baseline (embedded in \path{scripts/verify_195_bank.py}):} $36$
   single-scale rows, $70$ breakpoints including $0$ and $1$ ($69$ positive,
   correcting an earlier docstring figure of $125$), with exact rational value
   \[
@@ -1028,7 +1038,8 @@ and \path{attempt_9_cert.json}, audits $\#10$ dual support vs.\ primal
 pool, verifies the unadjusted \code{CoreZ} envelopes on
 \path{attempt_10_ceiling.json} and the exact peak out-of-pool refutations
 on both ceiling witnesses, checks an embedded copy of the $36$-row legacy
-\path{verify_195_bound.py} baseline, and rejects $17$ planted negative
+baseline of \path{verify_195_bound.py} (a script that is not part of the
+repository), and rejects $17$ planted negative
 controls. The script \path{verify.sh} also scans every Lean source for
 forbidden tokens (\code{sorry}, \code{admit}, \code{native\_decide},
 \code{unsafe}, \code{axiom} declarations), builds the library, and checks

@@ -45,7 +45,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEEP_A = ROOT / "data"
+DATA = ROOT / "data"
 LEAN_RANK = ROOT / "Erdos195" / "RankGrowth.lean"
 ZERO, ONE = F(0), F(1)
 
@@ -897,8 +897,8 @@ def verify_lean_uncond_cert() -> dict:
 # ---------------------------------------------------------------------------
 
 def verify_dual_vs_primal_10(cert10_res: dict) -> dict:
-    primal10 = strict_loads((DEEP_A / "attempt_10_primal.json").read_text(encoding="utf-8"))
-    cert10 = strict_loads((DEEP_A / "attempt_10_cert.json").read_text(encoding="utf-8"))
+    primal10 = strict_loads((DATA / "attempt_10_primal.json").read_text(encoding="utf-8"))
+    cert10 = strict_loads((DATA / "attempt_10_cert.json").read_text(encoding="utf-8"))
     require(
         parse_rational(primal10["value"], "primal10.value") == cert10_res["_exact"],
         "attempt_10 primal value != dual value",
@@ -947,7 +947,7 @@ def eval_on_ceiling_joint(data: dict, row: dict, anchors: list[F]) -> F:
 
 def verify_ceiling_diagnostics() -> dict:
     # 1. attempt_8_ceiling.json (27 atoms, refuted by marginal AP4)
-    c8 = strict_loads((DEEP_A / "attempt_8_ceiling.json").read_text(encoding="utf-8"))
+    c8 = strict_loads((DATA / "attempt_8_ceiling.json").read_text(encoding="utf-8"))
     atoms8 = [(parse_rational(t, "c8.t"), parse_rational(w, "c8.w")) for t, w in c8["atoms"]]
     require(len(atoms8) == 27, f"Expected 27 atoms in attempt_8_ceiling, got {len(atoms8)}")
     require(sum((w for _, w in atoms8), ZERO) == ONE, "attempt_8_ceiling weights do not sum to 1")
@@ -962,7 +962,7 @@ def verify_ceiling_diagnostics() -> dict:
     )
 
     # 2. attempt_10_ceiling.json (29 atoms, unadjusted CoreZ 2/3 above 1/2 + out-of-pool refutations)
-    c10 = strict_loads((DEEP_A / "attempt_10_ceiling.json").read_text(encoding="utf-8"))
+    c10 = strict_loads((DATA / "attempt_10_ceiling.json").read_text(encoding="utf-8"))
     atoms10 = [(parse_rational(t, "c10.t"), parse_rational(w, "c10.w")) for t, w in c10["atoms"]]
     require(len(atoms10) == 29, f"Expected 29 atoms in attempt_10_ceiling, got {len(atoms10)}")
     require(sum((w for _, w in atoms10), ZERO) == ONE, "attempt_10_ceiling weights do not sum to 1")
@@ -1199,7 +1199,7 @@ def run_self_test() -> None:
     ]
     results = {}
     for fn, exp_t10, exp_anc, exp_rows, exp_bps, exp_worst in targets:
-        cert = strict_loads((DEEP_A / fn).read_text(encoding="utf-8"))
+        cert = strict_loads((DATA / fn).read_text(encoding="utf-8"))
         res = verify_cert(cert)
         require(res["trunc_10"] == exp_t10, f"{fn} trunc_10 mismatch: {res['trunc_10']} != {exp_t10}")
         require(res["anchors"] == exp_anc, f"{fn} anchors mismatch: {res['anchors']} != {exp_anc}")
