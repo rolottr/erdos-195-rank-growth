@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  python-verifiers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Independent LCM-scaled exact integer verifier (self-test + attempt_14_cert.json)
+        run: |
+          python3 -B -O scripts/verify_195_lcm_exact.py --self-test
+          python3 -B -O scripts/verify_195_lcm_exact.py --cert data/attempt_14_cert.json
+      - name: Reference pure-Fraction verifier (attempt_14_cert.json + full self-test)
+        run: |
+          python3 -B -O scripts/verify_195_bank.py --cert data/attempt_14_cert.json
+          python3 -B -O scripts/verify_195_bank.py --self-test
+      - name: Verify data SHA-256 checksums
+        run: sha256sum -c data/SHA256SUMS
+
+  lean-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch prebuilt Mathlib cache
+        run: lake exe cache get
+      - name: Run source scan, Lean 4 build, axiom audit, dual exact-arithmetic verification, and checksums
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: bash verify.sh --quick

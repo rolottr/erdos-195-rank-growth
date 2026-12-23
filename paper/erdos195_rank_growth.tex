@@ -8,7 +8,7 @@
 \usepackage[colorlinks=true,allcolors=sea,pdfauthor={Nicolas Fernando Martini},pdftitle={Rank-growth lower bounds for monotone 4-AP-free permutations of Z}]{hyperref}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\sffamily\color{ink}Erd\H{o}s problem \#195\quad / \quad Monotone $4$-AP rank growth}
-\fancyhead[R]{\small\sffamily\color{ink}17 December 2026}
+\fancyhead[R]{\small\sffamily\color{ink}23 December 2026}
 \fancyfoot[L]{\small\sffamily\color{sea}Research note}
 \fancyfoot[R]{\small\sffamily\color{ink}\thepage}
 \setlength{\parindent}{0pt}
@@ -36,7 +36,7 @@
 \raggedbottom
 \begin{document}
 {\fontsize{23}{27}\selectfont\bfseries\color{ink}Rank-growth lower bounds for\\ \mbox{monotone} $4$-AP-free permutations of $\Z$\par}
-{\large\color{sea}A Lean-verified bound $6903/2000$ and multi-scale exact rational dual certificates\par}
+{\large\color{sea}Lean-verified bounds ($6903/2000$ and $36563/10000$) and dual-verified multi-scale exact rational certificates ($3.7386$ and $3.7537$)\par}
 \medskip
 {\normalsize Nicolas Fernando Martini\quad\href{mailto:nmartini.dev@gmail.com}{\nolinkurl{nmartini.dev@gmail.com}}\par}
 \medskip
@@ -75,14 +75,20 @@ We found no bound on $\limsup_{r\to\infty}\TRad(f,r)/r$ beyond the
 pigeonhole bound $2$ in the literature. The value $2+\sqrt{2}$ quoted below
 is an internal milestone of this work, not a published barrier.
 
-\lead{Version scope (added 18 December 2026)} This note describes version 1.0.0 of
-the repository. Its headline bound is the one that version proves in Lean
-(Theorem~1: $6903/2000$), and its module table and audit counts are those of that
-version. Since version 1.1.0 (17 December 2026) the repository proves the
-stronger bound
-$\limsup_{r\to\infty}\TRad(f,r)/r\ge 36563/10000=3.6563$ in Lean
-(\id{Erdos195.erdos_195_rank_growth_ge_36563_10000}). The mathematics below is
-that of version 1.0.0 and was not revised for version 1.1.0.
+\lead{Version scope (updated 23 December 2026)} Sections~2--5 and~9 of this
+note retain the version~1.0.0 exposition of the Tier~1 Lean bound
+$6903/2000 = 3.4515$ (Theorem~1) and relaxation diagnostics. Version~1.1.0
+(17~December~2026) added the stronger pure-kernel Lean~4 bound
+$\limsup_{r\to\infty}\TRad(f,r)/r \ge 36563/10000 = 3.6563$
+(\id{Erdos195.erdos_195_rank_growth_ge_36563_10000}, via
+\path{Erdos195/MultiScale.lean} and
+\path{Erdos195/MultiScaleCertificate.lean}). Version~1.2.0
+(23~December~2026) adds Theorem~3 below, promoting the dual-verified
+exact rational certificate \path{data/attempt_14_cert.json}
+($q_{14} > 3.7537326836$) together with a second independent
+pure-stdlib verifier (\path{scripts/verify_195_lcm_exact.py}) and an
+updated prior-work record. Neither Theorem~2 ($3.7386045480$) nor
+Theorem~3 ($3.7537326836$) is machine-checked in Lean~4.
 
 \head{1\quad Main results and epistemic tiers}
 We organize our bounds into two cleanly separated verification tiers.
@@ -125,20 +131,73 @@ $q_9>3.7129317255$. All decimal figures quoted as lower bounds are
 floating-point arithmetic by \path{scripts/verify_195_bank.py}. The JSON
 files named in this note are in the \path{data/} directory of the repository.
 
+\lead{Theorem 3 (Tier~2b: upgraded dual-verified multi-scale certificate, version 1.2.0)}
+Every one-sided bijection $f:\N\simeq\Z$ avoiding monotone $4$-term
+arithmetic progressions satisfies
+\[
+  \limsup_{r\to\infty}\frac{\TRad(f,r)}{r}
+  \;\ge\; q_{14} \;>\; 3.7537326836,
+\]
+where $q_{14} = N_{14}/D_{14}$ is the exact rational fraction in lowest
+terms ($129$-digit numerator and $128$-digit denominator) certified by
+\path{data/attempt_14_cert.json} (downward $12$-digit truncation
+$3.753732683640$):
+{\small
+\begin{align*}
+  N_{14} &= 144962578382014872937803084581739976897210423248625236095123771723\\
+         &\quad \cdot 10^{63}
+                + 038419733134871587644265695255223917403371370139857118107921887,\\
+  D_{14} &= 38618247648208434426899640981157859705533589882282535544183535640\\
+         &\quad \cdot 10^{63}
+                + 215846967970344322365294214865293269861755701326558050919081180.
+\end{align*}}%
+\emph{Proof and verification scope.} The deduction of $L_0 \ge q_{14}$ from
+the dual certificate uses the \emph{exact same} weak-$*$ transfer theorem
+(Theorem~6.1) and the \emph{exact same} $12$ independently reviewed
+inequality families as Theorem~2: \code{Rect} ($105{,}269$), \code{Cell}
+($24{,}837$: $2{,}004$ $3$-var, $3{,}339$ $4$-var, $19{,}494$ $5$-var),
+\code{AP4} ($2{,}392$), \code{AP} ($218$), \code{Fork6} ($125$),
+\code{Tri} ($56$), \code{Glue} ($30$), \code{Fork} ($22$), \code{TriLow}
+($17$), \code{F3a} ($15$), \code{Back} ($7$), and \code{Bridge} ($3$),
+totalling $132{,}991$ strictly positive dual rows on $60$ anchors (with
+\textbf{zero} \code{Overlap}, \code{OverlapGen}, \code{Path}, or
+\code{ZeroE-ChainT1} rows). After exact cancellation of all $120{,}167$
+canonical pair variables and $29{,}920$ canonical higher-order tensor
+variables, the surviving marginal function has $647$ active breakpoints
+including $0$ and $1$ ($1{,}222$ raw threshold coordinates including
+cancelled joint coordinates); the cell infimum on $(0, 3/5000)$ is
+$q_{14}$ and is attained at the right endpoint $x = 3/5000$ (reported by
+both verifiers under the region label \code{open (0, 3/5000)}). The
+certificate is replayed independently in exact arithmetic by two
+pure-stdlib Python verifiers: the reference \code{Fraction} checker
+(\path{scripts/verify_195_bank.py}) and an independent LCM-scaled
+arbitrary-precision integer checker (\path{scripts/verify_195_lcm_exact.py},
+$265$-digit common denominator, strict $12$-family allowlist, and $9$
+planted negative controls). Both verifiers agree on the exact lowest-terms
+rational, downward $10$- and $12$-digit truncations, anchor count, all $12$
+family counts, and worst region label, while reported breakpoint counts
+differ ($647$ vs.\ $1{,}222$) because the reference sweep retains cancelled
+coordinates. As with Theorem~2, Theorem~6.1 and the certificate replay are
+\emph{not} machine-checked in Lean~4, and no human referee has verified
+them.\hfill$\square$
+
 \begin{center}
-\footnotesize
+\scriptsize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lllll@{}}
 \toprule
 Artifact / Theorem & Downward bound & Rows & Breakpoints & Verification tier\\
 \midrule
 Pigeonhole (\code{two\_mul\_le\_T\_Z}) & $2$ (exact) & --- & --- & Tier~1 (Lean~4 kernel)\\
 Standalone \code{F1(1)} (\code{ge\_three}) & $3$ (exact) & $1$ & $2$ thresholds & Tier~1 (Lean~4 kernel)\\
-\code{uncondCertR5} (\code{ge\_6903\_2000}) & $6903/2000=3.4515$ & $28$ & $71$ pos. & Tier~1 (Lean~4 kernel)\\
+\code{uncondCertR5} (\code{ge\_6903\_2000}) & $6903/2000=3.4515$ & $28$ & $71$ pos. & Tier~1 (Lean~4, v1.0.0)\\
+\code{uncondCertR6} (\code{ge\_36563\_10000}) & $36563/10000=3.6563$ & $35$ ratios & $228$ pos. & Tier~1 (Lean~4, v1.1.0)\\
 \midrule
 Legacy baseline & $>3.4220285117$ & $36$ & $70$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
 \path{attempt_9_cert.json} & $>3.7129317255$ & $61{,}521$ & $1{,}319$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
 \path{attempt_10_cert.json} & $>3.7183312838$ & $86{,}104$ & $1{,}475$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
-\path{cert_multiscale_b_r5.json} & $>3.7386045480$ & $79{,}794$ & $982$ (incl.\ $0$) & Tier~2 (exact $\Q$)\\
+\path{cert_multiscale_b_r5.json} (Thm.~2) & $>3.7386045480$ & $79{,}794$ & $982$ (incl.\ $0$) & Tier~2a (Paper + $\Q$)\\
+\path{attempt_14_cert.json} (Thm.~3) & $>3.7537326836$ & $132{,}991$ & $647$ / $1{,}222$ & Tier~2b (Dual $\Q$, v1.2.0)\\
 \bottomrule
 \end{tabular}
 \par\smallskip The legacy baseline certificate is embedded in \path{scripts/verify_195_bank.py}.
@@ -175,7 +234,13 @@ condition than the macroscopic cover-time ratio $\TRad(f,r)/r$: a bijection
 can have unbounded pairwise lag while keeping $\TRad(f,r)/r$ bounded.
 Our lower bounds on $\limsup_{r\to\infty}\TRad(f,r)/r$ apply to
 \emph{arbitrary} monotone $4$-AP-free bijections $f:\N\simeq\Z$ with no
-regularity assumption.
+regularity assumption. A recheck on 23~December~2026 also notes orthogonal
+December~20--22 partial submissions on \nolinkurl{erdosproblemaday.com/problem/195}
+studying ray reductions and Lean structural obstructions (\code{vgyc36},
+A.~Ledesma M\'arquez), safe-completion orders (\code{pvdzm4}, I.~Rosales),
+finite packing recurrences (\code{6vttne}, L.~L\'opez Sanz), and opposing
+ray fans (\code{mjg9ve}, J.~Lopez), none of which study $\limsup\TRad(f,r)/r$
+or settle $3$ versus $4$.
 
 \head{2\quad Radius-rank, excess cover time, and credit telescoping}
 Fix a one-sided bijection $f:\N\simeq\Z$. Define the \emph{excess cover
@@ -893,7 +958,7 @@ tails, matching the exact $\#10$ dual fraction). By contrast,
 $3$-var, $4{,}291$ $4$-var, $12{,}545$ $5$-var).
 
 \begin{center}
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
@@ -1067,9 +1132,14 @@ negative rescaling, the inverse-moment estimate, and the F\o lner bound),
 as well as issues in the Section~9 \code{CoreZ} slack wording, the
 bibliography and checker edge cases. All are addressed in this revision,
 and the repaired Section~6 proof was checked again by two independent
-reviews. These reviews are not machine-checked, and the review reports are
-not part of this repository. Everything outside Tier~1 is a proof on paper
-together with exact-arithmetic replays of stored certificates.
+reviews. For version~1.2.0, an independent cross-family blind adversarial
+review (Grok~4.7) audited the Theorem~3 (\path{attempt_14_cert.json})
+promotion and dual-verifier packet (\path{scripts/verify_195_lcm_exact.py}
+plus \path{scripts/verify_195_bank.py}), returning no objection found after
+four local prose fixes. These reviews are not machine-checked, and the
+review reports are not part of this repository. Everything outside Tier~1
+is a proof on paper together with exact-arithmetic replays of stored
+certificates.
 
 \newpage
 \makeatletter

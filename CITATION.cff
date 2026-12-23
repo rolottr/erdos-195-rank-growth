@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 title: "Erdős Problem #195: rank-growth lower bounds for monotone 4-AP-free permutations of Z"
 type: software
-version: 1.1.0
-date-released: 2026-12-17
+version: 1.2.0
+date-released: 2026-12-23
 license: Apache-2.0
 repository-code: "https://github.com/rolottr/erdos-195-rank-growth"
 authors:
@@ -15,11 +15,12 @@ abstract: >-
   nonnegative integers to the integers avoiding monotone 4-term arithmetic
   progressions satisfies limsup T(r)/r >= 36563/10000 = 3.6563, where T(r) is
   the last position at which an integer of [-r, r] appears. A companion note
-  proves on paper, with an exact rational certificate replayed by a
-  standard-library Python verifier, the bound 3.7386 (its Theorem 2). It is
-  not known whether any such bijection exists (that is the open question of
-  Erdős Problem #195); if none exists, these statements hold vacuously. This
-  is a partial result and gives no information on whether the answer is 3 or 4.
+  proves on paper, with exact rational certificates replayed by two independent
+  standard-library Python verifiers, the stronger bounds 3.7386045480 (Theorem 2)
+  and 3.7537326836 (Theorem 3, version 1.2.0). It is not known whether any such
+  bijection exists (that is the open question of Erdős Problem #195); if none
+  exists, these statements hold vacuously. This is a partial result and gives no
+  information on whether the answer is 3 or 4.
 keywords:
   - Erdős problems
   - arithmetic progressions

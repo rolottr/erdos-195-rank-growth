@@ -98,10 +98,10 @@ print(f"audit OK ({len(rows)} declarations, axioms within {sorted(allowed)})")
 PYEOF
 rm -f "$AUDIT_LOG"
 
-echo "== 4. Exact-arithmetic replay of the improved certificate attempt_14_cert.json (about 50 s) =="
-CERT_OUT="$("$PY" -B scripts/verify_195_bank.py --cert data/attempt_14_cert.json)" \
-  || { echo "$CERT_OUT"; fail "data/attempt_14_cert.json rejected"; }
-"$PY" - "$CERT_OUT" <<'PYEOF'
+echo "== 4. Exact-arithmetic replay of attempt_14_cert.json via reference verifier (about 50 s) =="
+CERT_OUT="$("$PY" -B -O scripts/verify_195_bank.py --cert data/attempt_14_cert.json)" \
+  || { echo "$CERT_OUT"; fail "data/attempt_14_cert.json rejected by verify_195_bank.py"; }
+BANK_EXACT="$("$PY" - "$CERT_OUT" <<'PYEOF'
 import json, sys
 text = sys.argv[1]
 if not text.rstrip().endswith("ALL_CHECKS_PASSED"):
@@ -112,9 +112,36 @@ if res["trunc_10"] != "3.7537326836":
 expected = {"Rect", "Cell", "AP4", "AP", "Fork6", "Tri", "Glue", "Fork", "TriLow", "F3a", "Back", "Bridge"}
 if set(res["counts"]) - expected:
     sys.exit(f"unexpected row families {sorted(set(res['counts']) - expected)}")
-print(f"attempt_14_cert.json: {res['constraints']} rows, families {sorted(res['counts'])}")
-print(f"exact value {res['exact_bound']}")
-print(f"downward truncation {res['trunc_10']}")
+print(f"attempt_14_cert.json (verify_195_bank.py): {res['constraints']} rows, families {sorted(res['counts'])}", file=sys.stderr)
+print(f"exact value {res['exact_bound']}", file=sys.stderr)
+print(f"downward truncation {res['trunc_10']}", file=sys.stderr)
+print(res["exact_bound"])
+PYEOF
+)"
+
+echo "== 4b. Independent LCM-scaled exact integer verifier (self-test + attempt_14_cert.json, about 5 s) =="
+"$PY" -B -O scripts/verify_195_lcm_exact.py --self-test | tee /dev/stderr | tail -1 | grep -qx "CONTROL_OK" \
+  || fail "verify_195_lcm_exact.py --self-test failed"
+LCM_OUT="$("$PY" -B -O scripts/verify_195_lcm_exact.py --cert data/attempt_14_cert.json)" \
+  || { echo "$LCM_OUT"; fail "scripts/verify_195_lcm_exact.py rejected data/attempt_14_cert.json"; }
+"$PY" - "$LCM_OUT" "$BANK_EXACT" <<'PYEOF'
+import sys
+text, bank_exact = sys.argv[1], sys.argv[2].strip()
+lines = [l.strip() for l in text.splitlines() if l.strip()]
+if not lines or lines[-1] != "ALL_CHECKS_PASSED":
+    sys.exit("verify_195_lcm_exact.py did not finish with ALL_CHECKS_PASSED")
+kv = {}
+for line in lines[:-1]:
+    if ": " in line:
+        k, v = line.split(": ", 1)
+        kv[k.strip()] = v.strip()
+if kv.get("trunc_10") != "3.7537326836":
+    sys.exit(f"unexpected trunc_10: {kv.get('trunc_10')}")
+if kv.get("overlap_rows") != "0":
+    sys.exit(f"unexpected overlap_rows: {kv.get('overlap_rows')}")
+if kv.get("exact_bound") != bank_exact:
+    sys.exit("dual-verifier exact_bound mismatch between verify_195_bank.py and verify_195_lcm_exact.py")
+print("verify_195_lcm_exact.py OK: exact_bound matches verify_195_bank.py, overlap_rows=0, trunc_10=3.7537326836")
 PYEOF
 
 if [ "$QUICK" = 1 ]; then
