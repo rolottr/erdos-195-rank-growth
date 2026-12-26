@@ -10,7 +10,7 @@ Copy-paste the brief below to launch a fresh research or Lean formalization sess
 
 We study one-sided bijections $f : \mathbb{N} \simeq \mathbb{Z}$ avoiding monotone 4-term arithmetic progressions (`¬ HasMonotoneAP f 4`), with symmetric cover-time radius $T(r) := \max_{|z| \le r} f^{-1}(z) \ge 2r$. (If the answer to Erdős #195 is $4$, no such bijection exists and all rank-growth lower bounds hold vacuously.)
 
-### Verified Epistemic Tiers (`rolottr/erdos-195-rank-growth` v1.2.0)
+### Verified Epistemic Tiers (`rolottr/erdos-195-rank-growth` v1.2.0; since version 1.3.0 the two Lean tiers are also built on Lean and Mathlib `v4.37.0` with the module system, theorem for theorem)
 
 | Tier | Bound on $\limsup_{r\to\infty} T(r)/r$ | Artifact / Theorem | Verification Status |
 |---|---|---|---|
@@ -46,8 +46,8 @@ We study one-sided bijections $f : \mathbb{N} \simeq \mathbb{Z}$ avoiding monoto
 
 ## Concrete Next Directions
 
-### Track 1 (Formalization): Palomar `v4.37.0` Port of `3.6563`
-- Port `Erdos195.erdos_195_rank_growth_ge_36563_10000` (8 files / 10,355 lines total, max file `MultiScale.lean` at 5,680 lines) from Lean `v4.34.1` to `v4.37.0` with `module` headers, `Challenge.lean` (~60 lines) / `Solution.lean` / `comparator.json`, `formalization.yaml`, `lake comparator`, and second-kernel (`con-ron` / `nanoda`) dry run.
+### Track 1 (Formalization): Palomar `v4.37.0` Port of `3.6563` — done in version 1.3.0 (port, `Challenge`/`Solution`, `comparator.json`, `formalization.yaml`, comparator and second-kernel dry runs); the registry submission itself is a human step
+- Done in version 1.3.0: the eight proof modules and the 22 compared theorems on Lean `v4.37.0` with `module` headers, `Challenge.lean` (22 statements with `sorry` over the copied definitions) / `Solution.lean` / `comparator.json`, `formalization.yaml`, `lake comparator`, and the second-kernel (`con-ron` / `nanoda`) dry run; the mathematics is that of versions 1.0.0 and 1.1.0. What remains is the human step: push, preflight, submission and registration.
 
 ### Track 2 (Lean Strengthening): Direct Algebraic Multiscale Bridge Above `3.6563`
 - Extend `Erdos195/MultiScale.lean`'s finite-averaging + `RatPot` kernel checker to support `Tri`/`TriLow`/`Bridge` (2-D pair-grid inequalities, avoiding higher-order tensors first to see if 2-D cuts alone cross `3.70+` in Lean) and eventually sparse 3–5-label `Cell` cancellation for `3.7386` / `3.7537`.

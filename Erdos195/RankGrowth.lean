@@ -1,10 +1,12 @@
-import Erdos195.Bounds
-import Erdos195.PointwiseLemmas
+module
+
+public import Erdos195.Bounds
+public import Erdos195.PointwiseLemmas
 
 /-!
 # Erdős #195 — Unconditional Pure-Kernel Rank-Growth Theorem (`6903/2000 = 3.4515 > 2 + √2`)
 
-Direct pure-kernel Lean 4 formalization (`0 sorry`, `0 native_decide`, `-DwarningAsError=true`,
+Direct pure-kernel Lean 4 formalization (`0 sorry`, `0 native_decide`, zero-warning build,
 standard axioms `[propext, Classical.choice, Quot.sound]` only) importing `Erdos195.Bounds`
 and `Erdos195.PointwiseLemmas`.
 
@@ -29,6 +31,8 @@ beyond avoiding monotone 4-APs (zero `DensityHyp` or weak-* limit hypotheses). T
 4. **`erdos_195_rank_growth_ge_three` & `erdos_195_ereal_limsup_ge_three`**:
    elementary standalone unconditional `q = 3` proof via residue-class `F1(1)` exclusion.
 -/
+
+@[expose] public section
 
 namespace Erdos195.RankGrowth
 
@@ -683,7 +687,7 @@ theorem log_add_one_le_harmonic (N : ℕ) : Real.log ((N : ℝ) + 1) ≤ (harmon
 /-- **UNCONDITIONAL PURE-KERNEL THEOREM (`q = 3`):**
 Every bijection `f : ℕ ≃ ℤ` avoiding monotone 4-term arithmetic progressions satisfies
 $\limsup_{r \to \infty} T_{\mathbb{Z}}(f, r) / r \ge 3$ (zero extra hypotheses!). -/
-theorem erdos_195_rank_growth_ge_three : erdos_195_rank_growth_ge_stmt 3 := by
+theorem erdos_195_rank_growth_ge_three_thm : erdos_195_rank_growth_ge_stmt 3 := by
   intro f hfree ε hε R
   obtain ⟨M₀, hM, hposF1, hnegF1⟩ := exists_F1_cutoff f hfree
   by_contra hcon
@@ -695,7 +699,7 @@ theorem erdos_195_rank_growth_ge_three : erdos_195_rank_growth_ge_stmt 3 := by
     have hrpos : 0 < r := lt_of_lt_of_le Nat.zero_lt_one (le_trans (le_max_right R 1) hr)
     have hlt_q : (T_Z f r : ℚ) < (3 - ε) * (r : ℚ) := hcon r hRr hrpos
     have hlt : (T_Z f r : ℝ) < (3 - (ε : ℝ)) * (r : ℝ) := by exact_mod_cast hlt_q
-    have h2 : 2 * r ≤ T_Z f r := two_mul_le_T_Z f r
+    have h2 : 2 * r ≤ T_Z f r := two_mul_le_T_Z_thm f r
     have hsub : (ERad f r : ℝ) = (T_Z f r : ℝ) - 2 * (r : ℝ) := by
       unfold ERad; rw [Nat.cast_sub h2]; push_cast; ring
     rw [hsub]; linarith
@@ -799,10 +803,10 @@ theorem erdos_195_rank_growth_ge_three : erdos_195_rank_growth_ge_stmt 3 := by
   nlinarith
 
 /-- Direct `EReal` `Filter.limsup` corollary of `erdos_195_rank_growth_ge_three` (unconditional!). -/
-theorem erdos_195_ereal_limsup_ge_three (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+theorem erdos_195_ereal_limsup_ge_three_thm (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
     ((3 : ℝ) : EReal) ≤
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop := by
-  simpa using erdos_195_rank_growth_implies_ereal_limsup erdos_195_rank_growth_ge_three f hf
+  simpa using erdos_195_rank_growth_implies_ereal_limsup_thm erdos_195_rank_growth_ge_three_thm f hf
 
 /-- Universal bridge converting any `LeanDualDraft`-style real `limsup` bound on `T_Z` into the
 exact `Erdos195BoundsDef.lean` rational specification `erdos_195_rank_growth_ge_stmt q`. -/
@@ -896,26 +900,26 @@ def checkFastChain (M D VNum : ℕ) (fcs : List FCon) : FFrac → List FFrac →
 def checkFastCert (M D VNum : ℕ) (fcs : List FCon) (fbps : List FFrac) : Bool :=
   Nat.blt 0 D && fcs.all FCon.valid && checkFastChain M D VNum fcs ⟨0, 1⟩ fbps
 
-private theorem ffrac_le_real_iff {a b : FFrac} (ha : 0 < a.den) (hb : 0 < b.den) :
+theorem ffrac_le_real_iff {a b : FFrac} (ha : 0 < a.den) (hb : 0 < b.den) :
     a.le b = true ↔ a.toReal ≤ b.toReal := by
   unfold FFrac.le FFrac.toReal
   rw [Nat.ble_eq, div_le_div_iff₀ (by exact_mod_cast ha) (by exact_mod_cast hb)]
   exact_mod_cast Iff.rfl
 
-private theorem ffrac_lt_real_iff {a b : FFrac} (ha : 0 < a.den) (hb : 0 < b.den) :
+theorem ffrac_lt_real_iff {a b : FFrac} (ha : 0 < a.den) (hb : 0 < b.den) :
     a.lt b = true ↔ a.toReal < b.toReal := by
   unfold FFrac.lt FFrac.toReal
   rw [Nat.blt_eq, div_lt_div_iff₀ (by exact_mod_cast ha) (by exact_mod_cast hb)]
   exact_mod_cast Iff.rfl
 
-private theorem ffrac_eqOne_real {a : FFrac} (h : a.eqOne = true) : a.toReal = 1 := by
+theorem ffrac_eqOne_real {a : FFrac} (h : a.eqOne = true) : a.toReal = 1 := by
   unfold FFrac.eqOne at h
   unfold FFrac.toReal
   rw [Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at h
   rw [h.1]
   exact div_self (by exact_mod_cast ne_of_gt h.2)
 
-private theorem fterm_val_open {t : FTerm} {l u : FFrac} (ht : t.valid = true)
+theorem fterm_val_open {t : FTerm} {l u : FFrac} (ht : t.valid = true)
     (hl : 0 < l.den) (hu : 0 < u.den) (hok : ftermOK t l u = true)
     {x : ℝ} (hlx : l.toReal < x) (hxu : x < u.toReal) :
     t.val x = (ftermOpenVal t l u : ℝ) := by
@@ -949,7 +953,7 @@ private theorem fterm_val_open {t : FTerm} {l u : FFrac} (ht : t.valid = true)
       · cases hinc : t.hiInc <;> simp only [hinc, Bool.false_eq_true, ↓reduceIte] at h2 <;> linarith
     simp [hnot, hb]
 
-private theorem fterm_val_pt {t : FTerm} {p : FFrac} (ht : t.valid = true) (hp : 0 < p.den) :
+theorem fterm_val_pt {t : FTerm} {p : FFrac} (ht : t.valid = true) (hp : 0 < p.den) :
     t.val p.toReal = (ftermPtVal t p : ℝ) := by
   classical
   unfold FTerm.valid FFrac.posDen at ht
@@ -980,7 +984,7 @@ private theorem fterm_val_pt {t : FTerm} {p : FFrac} (ht : t.valid = true) (hp :
         · exfalso; rw [Bool.and_eq_true] at h; exact hc ⟨h1.mp h.1, h2le.mp h.2⟩
       simp [hc, hb]
 
-private theorem fcon_val_open {c : FCon} {l u : FFrac} (hc : c.valid = true)
+theorem fcon_val_open {c : FCon} {l u : FFrac} (hc : c.valid = true)
     (hl : 0 < l.den) (hu : 0 < u.den) (hok : fconOK c l u = true)
     {x : ℝ} (hlx : l.toReal < x) (hxu : x < u.toReal) :
     c.val x = (fconOpenVal c l u : ℝ) := by
@@ -993,7 +997,7 @@ private theorem fcon_val_open {c : FCon} {l u : FFrac} (hc : c.valid = true)
   intro t ht
   simpa using fterm_val_open (hc t ht) hl hu (hok t ht) hlx hxu
 
-private theorem fcon_val_pt {c : FCon} {p : FFrac} (hc : c.valid = true) (hp : 0 < p.den) :
+theorem fcon_val_pt {c : FCon} {p : FFrac} (hc : c.valid = true) (hp : 0 < p.den) :
     c.val p.toReal = (fconPtVal c p : ℝ) := by
   unfold FCon.valid at hc; rw [List.all_eq_true] at hc
   unfold FCon.val fconPtVal
@@ -1003,7 +1007,7 @@ private theorem fcon_val_pt {c : FCon} {p : FFrac} (hc : c.valid = true) (hp : 0
   intro t ht
   simpa using fterm_val_pt (hc t ht) hp
 
-private theorem fcon_weighted_sum_open {fcs : List FCon} {l u : FFrac}
+theorem fcon_weighted_sum_open {fcs : List FCon} {l u : FFrac}
     (hfcs : ∀ c ∈ fcs, c.valid = true) (hok : ∀ c ∈ fcs, fconOK c l u = true)
     (hl : 0 < l.den) (hu : 0 < u.den) (D : ℕ) {x : ℝ} (hlx : l.toReal < x) (hxu : x < u.toReal) :
     (fcs.map (fun c => ((c.yNum : ℝ) / (D : ℝ)) * c.val x)).sum =
@@ -1017,7 +1021,7 @@ private theorem fcon_weighted_sum_open {fcs : List FCon} {l u : FFrac}
     rw [fcon_val_open (hfcs c (by simp)) hl hu (hok c (by simp)) hlx hxu, Nat.cast_mul]
     ring
 
-private theorem fcon_weighted_sum_pt {fcs : List FCon} {p : FFrac}
+theorem fcon_weighted_sum_pt {fcs : List FCon} {p : FFrac}
     (hfcs : ∀ c ∈ fcs, c.valid = true) (hp : 0 < p.den) (D : ℕ) :
     (fcs.map (fun c => ((c.yNum : ℝ) / (D : ℝ)) * c.val p.toReal)).sum =
       ((fcs.map (fun c => c.yNum * fconPtVal c p)).sum : ℝ) / (D : ℝ) := by
@@ -1030,7 +1034,7 @@ private theorem fcon_weighted_sum_pt {fcs : List FCon} {p : FFrac}
     rw [fcon_val_pt (hfcs c (by simp)) hp, Nat.cast_mul]
     ring
 
-private theorem nat_ineq_to_real {M D VNum S : ℕ} {u : FFrac}
+theorem nat_ineq_to_real {M D VNum S : ℕ} {u : FFrac}
     (hD : 0 < D) (hu_num : 0 < u.num) (hu_den : 0 < u.den) (hu_le : u.num ≤ u.den)
     (hineq : VNum * u.num ≤ M * D * (u.den - u.num) + u.num * S) :
     (VNum : ℝ) / (D : ℝ) ≤ (M : ℝ) * (1 / u.toReal - 1) + (S : ℝ) / (D : ℝ) := by
@@ -1057,7 +1061,7 @@ private theorem nat_ineq_to_real {M D VNum S : ℕ} {u : FFrac}
     exact hr
   exact le_of_mul_le_mul_right hmul (mul_pos hD' hun)
 
-private theorem checkFastChain_sound {M D VNum : ℕ} {fcs : List FCon}
+theorem checkFastChain_sound {M D VNum : ℕ} {fcs : List FCon}
     (hD : 0 < D) (hfcs : ∀ c ∈ fcs, c.valid = true) :
     ∀ (fbps : List FFrac) (prev : FFrac), 0 < prev.den →
       checkFastChain M D VNum fcs prev fbps = true →
@@ -1336,7 +1340,7 @@ def validF3a (p q : ℕ) (U3 r2 f3 f4 : FFrac) : Bool :=
 def f3aCon (U3 r2 f3 f4 : FFrac) (yNum : ℕ) : FCon :=
   ⟨[⟨1, r2, ⟨1, 1⟩, true⟩, ⟨1, f3, U3, U3.eqOne⟩, ⟨1, f4, ⟨1, 1⟩, true⟩], 2, yNum⟩
 
-private theorem f3aCon_valid {p q : ℕ} {U3 r2 f3 f4 : FFrac} {yNum : ℕ}
+theorem f3aCon_valid {p q : ℕ} {U3 r2 f3 f4 : FFrac} {yNum : ℕ}
     (hv : validF3a p q U3 r2 f3 f4 = true) : (f3aCon U3 r2 f3 f4 yNum).valid = true := by
   unfold validF3a FFrac.pos FFrac.lt at hv
   simp only [Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at hv
@@ -1647,7 +1651,7 @@ def validChainT1 (a b u : FFrac) (k m n : ℕ) : Bool :=
 def chainT1Con (a b u : FFrac) (k yNum : ℕ) : FCon :=
   ⟨[⟨k, a, ⟨1, 1⟩, true⟩, ⟨k + 1, b, ⟨1, 1⟩, true⟩, ⟨2 * k + 1, u, ⟨1, 1⟩, true⟩], 3 * k + 1, yNum⟩
 
-private theorem chainT1Con_valid {a b u : FFrac} {k m n yNum : ℕ}
+theorem chainT1Con_valid {a b u : FFrac} {k m n yNum : ℕ}
     (hv : validChainT1 a b u k m n = true) : (chainT1Con a b u k yNum).valid = true := by
   unfold validChainT1 FFrac.pos at hv
   simp only [Bool.and_eq_true, Nat.blt_eq] at hv
@@ -1796,7 +1800,7 @@ theorem forbid_ChainT1_hop (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
   · rwa [he1, he2]
   · rwa [he2, he3]
 
-private theorem hopOK_real {a b u : FFrac} {P Q : ℕ}
+theorem hopOK_real {a b u : FFrac} {P Q : ℕ}
     (ha_d : 0 < a.den) (hb_d : 0 < b.den) (hu_d : 0 < u.den)
     (hok : hopOK a b u P Q = true) :
     Q < P ∧ P < 2 * Q ∧
@@ -1827,7 +1831,7 @@ private theorem hopOK_real {a b u : FFrac} {P Q : ℕ}
     rw [div_mul_eq_mul_div, lt_div_iff₀ hd]
     push_cast at hu2' ⊢; linarith
 
-private theorem chainT1_avg_combine
+theorem chainT1_avg_combine
     (indA indB indU : ℤ → ℝ) (X Y Z W : ℕ → ℕ) (k L T₀ N : ℕ)
     (hL1 : 1 ≤ L)
     (hA01 : ∀ z, 0 ≤ indA z ∧ indA z ≤ 1)
@@ -2337,7 +2341,7 @@ def UItem.toFCon : UItem → FCon
 def penNum (items : List UItem) : ℕ :=
   (items.map (fun it => it.toFCon.yNum * it.toFCon.rhs)).sum
 
-private theorem uitem_harmonic_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4) (it : UItem)
+theorem uitem_harmonic_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4) (it : UItem)
     (hv : it.valid = true) :
     ∃ C : ℝ, ∀ N : ℕ,
       ∑ z ∈ Zbox N, it.toFCon.val (xZ f z) / (z.natAbs : ℝ) ≤
@@ -2348,7 +2352,7 @@ private theorem uitem_harmonic_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP
   | chainT1 a b u k m n yNum =>
     simpa [UItem.toFCon, chainT1Con] using harmonic_bound_ChainT1 f hfree a b u k m n yNum hv
 
-private theorem uitems_weighted_harmonic_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem uitems_weighted_harmonic_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     (D : ℕ) (items : List UItem) (hv : items.all UItem.valid = true) :
     ∃ C : ℝ, ∀ N : ℕ,
       ((items.map UItem.toFCon).map (fun c =>
@@ -2373,7 +2377,7 @@ private theorem uitems_weighted_harmonic_bound (f : ℕ ≃ ℤ) (hfree : ¬ Has
     rw [add_mul]
     linarith
 
-private theorem sum_zbox_list_interchange (N : ℕ) (f : ℕ ≃ ℤ) (D : ℕ) (fcs : List FCon) :
+theorem sum_zbox_list_interchange (N : ℕ) (f : ℕ ≃ ℤ) (D : ℕ) (fcs : List FCon) :
     ∑ z ∈ Zbox N, (1 / (z.natAbs : ℝ)) *
         (fcs.map (fun c => ((c.yNum : ℝ) / (D : ℝ)) * c.val (xZ f z))).sum =
       (fcs.map (fun c =>
@@ -2412,7 +2416,7 @@ theorem uncond_rank_growth_of_cert (D VNum : ℕ) (items : List UItem) (fbps : L
           ((2 + ((VNum : ℚ) - (penNum items : ℚ)) / (D : ℚ) - ε : ℚ) : ℝ) * (r : ℝ) := by
         exact_mod_cast hlt_q
       rwa [hcast] at h'
-    have h2 := two_mul_le_T_Z f r
+    have h2 := two_mul_le_T_Z_thm f r
     have hsub : (ERad f r : ℝ) = (T_Z f r : ℝ) - 2 * (r : ℝ) := by
       unfold ERad; rw [Nat.cast_sub h2]; push_cast; ring
     rw [hsub]; linarith
@@ -2564,7 +2568,7 @@ theorem uncondCertR5_pen_eq : penNum uncondCertR5_items = 9576 := rfl
 Every bijection `f : ℕ ≃ ℤ` avoiding monotone 4-APs satisfies
 $\limsup_{r \to \infty} T_{\mathbb{Z}}(f, r) / r \ge 6903 / 2000 = 3.4515$
 (COMPLETELY UNCONDITIONAL — ZERO `DensityHyp`!). -/
-theorem erdos_195_rank_growth_ge_6903_2000 : erdos_195_rank_growth_ge_stmt (6903 / 2000) := by
+theorem erdos_195_rank_growth_ge_6903_2000_thm : erdos_195_rank_growth_ge_stmt (6903 / 2000) := by
   have h := uncond_rank_growth_of_cert 2000 12479 uncondCertR5_items uncondCertR5_fbps
     (by decide) uncondCertR5_valid uncondCertR5_fast_ok
   rw [uncondCertR5_pen_eq] at h
@@ -2573,23 +2577,23 @@ theorem erdos_195_rank_growth_ge_6903_2000 : erdos_195_rank_growth_ge_stmt (6903
 
 /-- **UNCONDITIONAL PURE-KERNEL THEOREM (`1299609247 / 379356250 ≈ 3.4258279572`):**
 Unconditional rational benchmark (zero `DensityHyp`). -/
-theorem erdos_195_rank_growth_ge_certZ_uncond :
+theorem erdos_195_rank_growth_ge_certZ_uncond_thm :
     erdos_195_rank_growth_ge_stmt (1299609247 / 379356250) :=
-  erdos_195_rank_growth_ge_mono (by norm_num) erdos_195_rank_growth_ge_6903_2000
+  erdos_195_rank_growth_ge_mono_thm (by norm_num) erdos_195_rank_growth_ge_6903_2000_thm
 
 /-- **UNCONDITIONAL PURE-KERNEL THEOREM (`3422028512 / 1000000000`):** -/
-theorem erdos_195_rank_growth_ge_baseline_uncond :
+theorem erdos_195_rank_growth_ge_baseline_uncond_thm :
     erdos_195_rank_growth_ge_stmt (3422028512 / 1000000000) :=
-  erdos_195_rank_growth_ge_mono (by norm_num) erdos_195_rank_growth_ge_6903_2000
+  erdos_195_rank_growth_ge_mono_thm (by norm_num) erdos_195_rank_growth_ge_6903_2000_thm
 
 /-- Direct `EReal` `Filter.limsup` lower bound `≥ 6903 / 2000 = 3.4515` (unconditional!). -/
-theorem erdos_195_ereal_limsup_ge_6903_2000 (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+theorem erdos_195_ereal_limsup_ge_6903_2000_thm (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
     (((6903 / 2000 : ℚ) : ℝ) : EReal) ≤
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop :=
-  erdos_195_rank_growth_implies_ereal_limsup erdos_195_rank_growth_ge_6903_2000 f hf
+  erdos_195_rank_growth_implies_ereal_limsup_thm erdos_195_rank_growth_ge_6903_2000_thm f hf
 
 /-- **UNCONDITIONAL STRICT `EReal` `Filter.limsup` THEOREM (`> 2 + √2`, ZERO `DensityHyp`!):** -/
-theorem erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
+theorem erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond_thm (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
     ((2 + Real.sqrt 2 : ℝ) : EReal) <
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop := by
   have hlt : ((2 + Real.sqrt 2 : ℝ) : EReal) < (((6903 / 2000 : ℚ) : ℝ) : EReal) := by
@@ -2597,6 +2601,8 @@ theorem erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond (f : ℕ ≃ ℤ) (hf 
     have hsq : Real.sqrt 2 < (2903 / 2000 : ℝ) := by
       rw [Real.sqrt_lt' (by norm_num)]; norm_num
     push_cast; linarith
-  exact lt_of_lt_of_le hlt (erdos_195_ereal_limsup_ge_6903_2000 f hf)
+  exact lt_of_lt_of_le hlt (erdos_195_ereal_limsup_ge_6903_2000_thm f hf)
 
 end Erdos195.RankGrowth
+
+end

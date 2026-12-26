@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 title: "Erdős Problem #195: rank-growth lower bounds for monotone 4-AP-free permutations of Z"
 type: software
-version: 1.2.0
-date-released: 2026-12-23
+version: 1.3.0
+date-released: 2026-12-26
 license: Apache-2.0
 repository-code: "https://github.com/rolottr/erdos-195-rank-growth"
 authors:
@@ -11,7 +11,7 @@ authors:
     given-names: Nicolas Fernando
     email: nmartini.dev@gmail.com
 abstract: >-
-  A Lean 4 (v4.34.1, Mathlib v4.34.1) proof that every bijection f from the
+  A Lean 4 (v4.37.0, Mathlib v4.37.0, module system) proof that every bijection f from the
   nonnegative integers to the integers avoiding monotone 4-term arithmetic
   progressions satisfies limsup T(r)/r >= 36563/10000 = 3.6563, where T(r) is
   the last position at which an integer of [-r, r] appears. A companion note

@@ -1,10 +1,10 @@
 # Erdős Problem #195: rank-growth lower bounds for monotone 4-AP-free permutations of ℤ
 
-Version 1.2.0 — preliminary: Lean 4 theorems verified by the Lean kernel (and independently confirmed at `erdosproblemaday.com/submission/mzs8b5`); the v1.2.0 certificate promotion (`3.7537326836`) and dual exact-arithmetic verification cleared independent cross-family AI blind review (no human referee yet).
+Version 1.3.0 — the Lean 4 proofs of versions 1.0.0 to 1.1.0 ported to Lean and Mathlib `v4.37.0` and to the module system, with the `Challenge.lean` / `Solution.lean` split, `comparator.json` and `formalization.yaml` for formal-proof registries; no theorem, definition or proof changed beyond the port (see [Changes in 1.3.0](#changes-in-130)). Preliminary: the Lean 4 theorems are verified by the Lean kernel (and independently confirmed at `erdosproblemaday.com/submission/mzs8b5`); the v1.2.0 certificate promotion (`3.7537326836`) and dual exact-arithmetic verification cleared independent cross-family AI blind review (no human referee yet); the port had no blind review when this version was prepared.
 
-A Lean 4 (`v4.34.1`) and Mathlib (`v4.34.1`) proof that every permutation of the integers without monotone 4-term arithmetic progressions, if one exists, satisfies $\limsup_{r\to\infty} T(r)/r \ge 36563/10000 = 3.6563$, where $T(r)$ is the last position at which an integer of $[-r, r]$ appears. A companion note proves on paper, with exact rational certificates replayed by two independent standard-library Python verifiers, the stronger bounds $3.7386045480$ (Theorem 2, version 1.1.0) and $3.7537326836$ (Theorem 3, version 1.2.0).
+A Lean 4 (`v4.37.0`) and Mathlib (`v4.37.0`) proof that every permutation of the integers without monotone 4-term arithmetic progressions, if one exists, satisfies $\limsup_{r\to\infty} T(r)/r \ge 36563/10000 = 3.6563$, where $T(r)$ is the last position at which an integer of $[-r, r]$ appears. A companion note proves on paper, with exact rational certificates replayed by two independent standard-library Python verifiers, the stronger bounds $3.7386045480$ (Theorem 2, version 1.1.0) and $3.7537326836$ (Theorem 3, version 1.2.0).
 
-It is not known whether any bijection $\mathbb{N} \to \mathbb{Z}$ avoiding monotone 4-term progressions exists: that is exactly the open question of Problem #195. Every result here therefore has the form "if such a bijection exists, then its rank growth satisfies ...". If the answer to #195 is 4, the class is empty and all results hold vacuously (Lean proves this: `erdos_195_rank_growth_of_four_eq_sSup`). They give no information on 3 versus 4. This is a partial result and does not solve Erdős Problem #195. Section [What is not claimed](#what-is-not-claimed) lists the limits.
+It is not known whether any bijection $\mathbb{N} \to \mathbb{Z}$ avoiding monotone 4-term progressions exists: that is exactly the open question of Problem #195. Every result here therefore has the form "if such a bijection exists, then its rank growth satisfies ...". If the answer to #195 is 4, the class is empty and all results hold vacuously (Lean proves this: `erdos_195_rank_growth_of_four_eq_sSup`). They give no information on 3 versus 4. This is a partial result and does not solve Erdős Problem #195. Section [What is not claimed](#not-claimed) lists the limits.
 
 ## The problem
 
@@ -18,7 +18,7 @@ the last position at which an integer of $[-r, r]$ appears. Since $[-r, r]$ has 
 
 An analogy: think of $f$ as a queue in which every integer must eventually be served. The bound says that any queue order avoiding monotone 4-term progressions must, again and again, keep some small integers waiting while it serves more than three times as many others.
 
-The Lean definitions of `HasMonotoneAP`, `List.IsAPOfLength`, `List.IsAPOfLengthWith` and the set `Erdos195Set` in `Erdos195/Definitions.lean` are copies of those of [google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures) at commit `498eb19b85f394eab719c8fc271bc37ca251569b` (files `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean` and `FormalConjectures/ErdosProblems/195.lean`): the defining bodies are the same, the binders that upstream takes from its `variable` line are written out, and `Erdos195Set` is a name for the set that upstream writes inline. This was checked by comparing the text, not by a Lean proof: this repository depends on Mathlib only.
+The Lean definitions of `HasMonotoneAP`, `List.IsAPOfLength`, `List.IsAPOfLengthWith` and the set `Erdos195Set` in `Erdos195/Definitions.lean` are copies of those of [google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures) at commit `2b49a08b6537b0b59830b21679f9c5a92c06981c` (files `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean` and `FormalConjectures/ErdosProblems/195.lean`, byte-identical on the `main` branch at `9cc4999eb5fe9e94ca08e2d34ec19cae09e00fd1` when re-checked on 26 December 2026): the defining bodies are the same, the binders that upstream takes from its `variable` line are written out, and `Erdos195Set` is a name for the set that upstream writes inline. This is checked by comparing the text with verbatim copies of the two upstream files stored under `upstream/` (`scripts/verify_statements.py`, run by `verify.sh`), not by a Lean proof: this repository depends on Mathlib only. `Challenge.lean` repeats the same definitions and states the 22 compared theorems with `sorry`; `Solution.lean` proves them (see `comparator.json`).
 
 The rank-growth statement itself is our own formulation. `T_Z` and `erdos_195_rank_growth_ge_stmt` (in `Erdos195/Bounds.lean`) do not occur in formal-conjectures, which states only the question for which $k$ every bijection has a monotone $k$-term progression, plus the solved bounds $k \le 5$ and $k \le 4$. The link to the upstream question is proved in Lean: `erdos_195_rank_growth_of_four_eq_sSup` shows that if the answer is 4 then the rank-growth statement holds vacuously for every $q$, and `sSup_le_three_of_not_rank_growth` shows that refuting it for any $q$ would prove the answer is at most 3.
 
@@ -53,7 +53,7 @@ All decimals are downward truncations of the exact rational values.
 
 ### Lean statements for rows 1 and 2
 
-Every theorem in this table is checked by the Lean 4 kernel and depends only on the axioms `propext`, `Classical.choice` and `Quot.sound` (checked by `Audit.lean` and `verify.sh`). All names are in namespace `Erdos195`.
+Every theorem in this table is checked by the Lean 4 kernel and depends only on the axioms `propext`, `Classical.choice` and `Quot.sound` (checked by `scripts/lean_gate.py` in `verify.sh`: build, `leanchecker` kernel replay of every local module, and an out-of-band axiom audit; `lake comparator` then checks that `Challenge.lean` and `Solution.lean` state the same theorems, and `scripts/second_kernel.sh` replays the proofs with the independent kernels con-ron and nanoda). All names are in namespace `Erdos195`; the public theorems are declared in `Solution.lean`, and the proofs are the theorems with the backing names `*_thm` of the modules `Erdos195/`.
 
 | Lean name | Statement, for every bijection $f : \mathbb{N} \to \mathbb{Z}$ with no monotone 4-term progression |
 |---|---|
@@ -99,18 +99,36 @@ These are the earlier and concurrent results that the note cites or that we foun
 - W. Thompson, *Avoiding four-term progressions from finitely many starts*, [arXiv:2609.13350](https://arxiv.org/abs/2609.13350) (2026). Listings of all integers avoiding monotone 4-term progressions that start in a prescribed finite set.
 - B. S. Ho, *A 4AP-free permutation of the positive integers*, [arXiv:2609.12780](https://arxiv.org/abs/2609.12780) (2026). Settles the companion problem #196 on $\mathbb{N}$, which is a different problem.
 - [Alex-lop/erdos-195-197-paper](https://github.com/Alex-lop/erdos-195-197-paper) (commit `9faf749f`) and [Roma-Shem/erdos-195-partial-results](https://github.com/Roma-Shem/erdos-195-partial-results) (commit `6faddd71`). Partial results on #195 under other regularity conditions (pairwise lag ratios, sign patterns). The note explains how they differ from the cover-time ratio $T(r)/r$.
-- Formal statements: [FormalConjectures/ErdosProblems/195.lean](https://github.com/google-deepmind/formal-conjectures/blob/2c24ebe7/FormalConjectures/ErdosProblems/195.lean) in google-deepmind/formal-conjectures. [Pull request #10583](https://github.com/google-deepmind/formal-conjectures/pull/10583) (merged 17 December 2026) links the Palomar entry [PALOMAR-2026-12-15-000018](https://data.palomar-registry.org/entries/PALOMAR-2026-12-15-000018-v1.json), which for #195 formalises only the upper bounds $k \le 5$ and $k \le 4$. We make no priority claim for those.
-- Recent orthogonal partial submissions on [erdosproblemaday.com/problem/195](https://erdosproblemaday.com/problem/195) (checked 23 December 2026; listed factually without judging correctness):
+- Formal statements: [FormalConjectures/ErdosProblems/195.lean](https://github.com/google-deepmind/formal-conjectures/blob/2b49a08b6537b0b59830b21679f9c5a92c06981c/FormalConjectures/ErdosProblems/195.lean) in google-deepmind/formal-conjectures. [Pull request #10583](https://github.com/google-deepmind/formal-conjectures/pull/10583) (merged 17 December 2026) links the Palomar entry [PALOMAR-2026-12-15-000018](https://data.palomar-registry.org/entries/PALOMAR-2026-12-15-000018-v1.json), which for #195 formalises only the upper bounds $k \le 5$ and $k \le 4$. We make no priority claim for those.
+- Recent orthogonal partial submissions on [erdosproblemaday.com/problem/195](https://erdosproblemaday.com/problem/195) (checked 23 and 26 December 2026; listed factually without judging correctness):
   - Abraham Ledesma Márquez ([submission `vgyc36`](https://erdosproblemaday.com/submission/vgyc36), 20 December 2026; [AbrahamCete/erdos-195-lean](https://github.com/AbrahamCete/erdos-195-lean), [doi:10.5281/zenodo.25447486](https://doi.org/10.5281/zenodo.25447486)): Lean 4.34.1 ray reductions and structural obstructions around #195.
   - Ignacio Rosales ([submission `pvdzm4`](https://erdosproblemaday.com/submission/pvdzm4), 20 December 2026; [Iro007/erdos-problem-195](https://github.com/Iro007/erdos-problem-195)): structural theorems on 3-AP-free orders and Ho's safe-completion framework.
   - Lidia López Sanz ([submission `6vttne`](https://erdosproblemaday.com/submission/6vttne), 22 December 2026; [llopez-s/erdos-195-finite-cuts](https://github.com/llopez-s/erdos-195-finite-cuts)): finite packing inequality $t + \rho \ge r/2000$ via binary-tree recurrence (marked `UNVERIFIED` on tracker).
-  - Javi Lopez ([submission `mjg9ve`](https://erdosproblemaday.com/submission/mjg9ve), 22 December 2026; [Javilop/erdos-195-opposing-fans](https://github.com/Javilop/erdos-195-opposing-fans)): opposing demands on a single ray in listings of $\mathbb{Z}$ (marked `UNVERIFIED` on tracker).
+  - Javi Lopez ([submission `mjg9ve`](https://erdosproblemaday.com/submission/mjg9ve), 22 December 2026; [Javilop/erdos-195-opposing-fans](https://github.com/Javilop/erdos-195-opposing-fans)): opposing demands on a single ray in listings of $\mathbb{Z}$ (marked `UNVERIFIED` on 23 December and `VERIFIED` on 24 December 2026, after the author added a Lean 4 proof of two of its theorems).
+  - Tony Montero Canete ([submission `yfgd3e`](https://erdosproblemaday.com/submission/yfgd3e), 23 December 2026; [mocca95/erdos-195-inversions](https://github.com/mocca95/erdos-195-inversions)): large inversions in every ordering of $[-N, N]$, the number of ordered four-term progressions plus the number of pairs $y$ before $x$ with $|x| \ge \eta N$ and $|y| > \lambda |x|$ at least $c N^2$ for constants $\lambda > 131/26$ and $\eta, c > 0$ (marked `VERIFIED` on 24 December 2026 for the inversion theorem and the finite lemma behind it).
   - Josh Feingold ([submissions `2a55xr`, `8qc3x6`, `paqnjz`, `npbfr7`](https://erdosproblemaday.com/problem/195), 9–15 December 2026): SAT/DRAT obstructions for automatic orders.
-  - Our own version 1.1.0 submission ([submission `mzs8b5`](https://erdosproblemaday.com/submission/mzs8b5), 18 December 2026) was marked `VERIFIED` for the Lean bound `3.6563` (noting `3.7386` was not reviewed there).
+  - Our own version 1.1.0 submission ([submission `mzs8b5`](https://erdosproblemaday.com/submission/mzs8b5), 18 December 2026) was marked `VERIFIED` for the Lean bound `3.6563` (noting `3.7386` was not reviewed there); our version 1.2.0 submission ([submission `3v5r6v`](https://erdosproblemaday.com/submission/3v5r6v), 23 December 2026) was marked `PARTIAL`: the review CI-audited the Lean bound, replayed the exact certificate for `3.7537326836` and did not read the paper transfer argument behind it.
 
-Our search on 23 December 2026 for earlier or competing public results on the same statistic ($\limsup_{r\to\infty} T(r)/r$ for arbitrary monotone 4-AP-free bijections) found none beating `3.6563` (Lean), `3.7386045480` (Theorem 2), or `3.7537326836` (Theorem 3) across `erdosproblems.ai`, `lefttosolve.com`, `erdosproblemaday.com`, arXiv, Zenodo, GitHub, `formal-conjectures`, `formal-conjectures-ai-review`, Palomar, and OEIS. That is a negative search result and cannot exclude unpublished or unindexed work.
+Our searches of 23 December 2026 and of 26 December 2026 (the second before version 1.3.0, now including the two structured endpoints of [erdosledger.com](https://erdosledger.com/problems/195) for the problem) for earlier or competing public results on the same statistic ($\limsup_{r\to\infty} T(r)/r$ for arbitrary monotone 4-AP-free bijections) found none beating `3.6563` (Lean), `3.7386045480` (Theorem 2), or `3.7537326836` (Theorem 3) across `erdosproblems.ai`, `lefttosolve.com`, `erdosproblemaday.com`, `erdosledger.com`, arXiv, Zenodo, GitHub, `formal-conjectures`, `formal-conjectures-ai-review`, Palomar, and OEIS. That is a negative search result and cannot exclude unpublished or unindexed work. The status is open on every tracker; the ledger lists, as its only bound on `limsup T(r)/r`, this repository's own report of 17 December 2026 (the Lean bound 3.6563), and otherwise the classical upper bounds, a restricted-model report of 18 December 2026 (a one-sided construction avoiding odd-difference monotone 4-term progressions; [Foundation-0/math0](https://github.com/Foundation-0/math0/blob/7b261b221cfd857426f366f5b0f92d6c0fc107d6/studies/erdos-open-progress/erdos-195/README.md)), and two 2026 preprints of Geneson (the density version on subsets of ℤ, arXiv:2608.12604) and Thompson (four-term progressions from finitely many starts, arXiv:2609.13350). None of these bounds `limsup T(r)/r`. Also listed by that search, orthogonal to the statistic of this repository: [mocca95/erdos-195-inversions](https://github.com/mocca95/erdos-195-inversions) and [Iro007/erdos-problem-195](https://github.com/Iro007/erdos-problem-195).
 
 About $2 + \sqrt{2}$: we found no bound on $\limsup T(r)/r$ beyond the pigeonhole bound 2 in the literature (see [Prior work](#prior-work)). The value $2 + \sqrt{2}$ is not a published barrier. It was an internal milestone of this work, and we state it only as a number we compare against.
+
+## Changes in 1.3.0
+
+No theorem, definition or proof changed beyond what the port to Lean and Mathlib `v4.37.0` and to the module system needs. The v4.37.0 source is the v1.2.0 source plus exactly these edits of the Lean files:
+
+1. a `module` header and `public import` lines in every file;
+2. one `@[expose] public section` line with its closing `end` per file, and the `private` modifier removed from the helpers that public theorems use (a public theorem may not lean on a private helper under the module system);
+3. the 22 compared theorems renamed to backing names `*_thm` in the proof modules, with the public names declared in `Solution.lean` (the one-time migration is `scripts/port_to_module_system.py`, run on a checkout of tag `v1.2.0`; the renaming is comment-aware and its result is checked by `scripts/verify_statements.py`);
+4. one tactic line of the proof of `BMap.get_eq_of_getEq` in `Erdos195/MultiScale.lean`: the v4.37.0 linters report the leading `rfl` of `all_goals first | rfl | exact h | exact h.symm | simp at h` as unused and a trailing `rfl` as never executed; the line is now `all_goals first | exact h | exact h.symm | simp_all`. The compiled module is byte-identical to the one built with the old line under the same toolchain (same SHA-256 of `MultiScale.olean`), so this edit changes no proof term;
+5. documentation comments: module docstrings mention `v4.37.0` and the new upstream commit; the docstrings of `Challenge.lean` and `Solution.lean` (generated files) and the module docstring of `Erdos195/Bounds.lean` were corrected after the reviews (the statement `erdos_195_rank_growth_ge_two` is `erdos_195_rank_growth_ge_stmt 2`, avoidance hypothesis included; the two `sSup` upper bounds rest on `BddAbove Erdos195Set`; the module documentation of `Erdos195/Bounds.lean` explains the upstream variants whose `sSup` has no `BddAbove`, formal-conjectures issue 11885);
+6. in `Challenge.lean` and `Solution.lean` (generated by `scripts/gen_statements.py`), `open Filter` stands after the six statements of `Erdos195/Definitions.lean`, so that every statement is made in the open scope of the module that proves it; no statement changed.
+
+After two independent reviews of 26 December 2026 (a proof-blind statement check and a blind adversarial review by sessions of another model family), which found no mathematical or kernel defect, this version also corrects documentation, metadata and scripts: an unexpanded date placeholder in `formalization.yaml`; duplicated passages, a broken anchor, a stray backtick and a stale upstream commit in this file; the tracker verdicts of two reader submissions; `LEAN_NUM_THREADS=1` pinned in `.github/workflows/verify.yml`; one `lake build` instead of two in `verify.sh`; and a negative control of `scripts/second_kernel.sh` that now asserts the reason of the rejection (`sorryAx`). No Lean theorem, definition or proof differs from the first tree of version 1.3.0.
+
+Added: `Challenge.lean`, `Solution.lean` and `comparator.json` (22 compared theorems), generated by `scripts/gen_statements.py` from the proof modules and checked by `scripts/verify_statements.py`; `formalization.yaml` (format v0.4) generated by `scripts/gen_formalization.py` and validated against the live schema with 0 errors; verbatim copies of the two upstream files under `upstream/` with their SHA-256 in `NOTICE`; the Lean gate `scripts/lean_gate.py` with `scripts/lean/`; the second-kernel dry run `scripts/second_kernel.sh`; the workflows `verify.yml` (runs `verify.sh`) and `palomar-preflight.yml`; and the canonical `lake-manifest.json` written by `lake update` for Mathlib `v4.37.0`. Removed: `Audit.lean` and `ci.yml` (both replaced). `verify.sh` was rewritten around the statement checks, the Lean gate and the comparator.
+
+The mathematics of the Lean development, the certificates, the verifiers and the note are those of version 1.2.0.
 
 ## Changes in 1.2.0
 
@@ -141,6 +159,11 @@ The note now includes a version 1.2.0 update adding Theorem 3 (`attempt_14_cert.
 
 | Path | Content |
 |---|---|
+| `Challenge.lean` | The 22 compared theorems stated with `sorry`, over the definitions copied from the proof modules; imports Mathlib only |
+| `Solution.lean` | The 22 public theorems, each proved by the `*_thm` theorem of a proof module |
+| `comparator.json` | The compared theorems and the permitted axioms for `lake comparator` |
+| `formalization.yaml` | Metadata for formal-proof registries (format v0.4), generated by `scripts/gen_formalization.py` |
+| `NOTICE`, `upstream/` | Third-party notice; verbatim copies of the two upstream files (not compiled) |
 | `Erdos195.lean` | Root module |
 | `Erdos195/Definitions.lean` | `HasMonotoneAP`, `Erdos195Set` (copied from formal-conjectures, see above) |
 | `Erdos195/Bounds.lean` | `T_Z`, the statement `erdos_195_rank_growth_ge_stmt`, the pigeonhole bound, upstream variant statements |
@@ -148,44 +171,53 @@ The note now includes a version 1.2.0 update adding Theorem 3 (`attempt_14_cert.
 | `Erdos195/RankGrowth.lean` | Credit telescoping, shifted harmonic averaging, the dual certificate checker and `uncondCertR5` |
 | `Erdos195/MultiScale.lean` | Multiscale certificate checks and transfer theorem |
 | `Erdos195/MultiScaleCertificate.lean` | Exact certificate for 36563/10000 and its kernel checks |
-| `Erdos195/MainTheorem.lean` | Public theorems |
-| `Audit.lean` | `#print axioms` for the audited declarations |
+| `Erdos195/MainTheorem.lean` | Theorems with the backing names `*_thm` |
+| `scripts/gen_statements.py`, `scripts/verify_statements.py` | Generate and check `Challenge.lean`, `Solution.lean` and `comparator.json` |
+| `scripts/gen_formalization.py` | Generate `formalization.yaml` |
+| `scripts/port_to_module_system.py` | The one-time migration from the v1.2.0 tree (v4.34.1) to the module system |
+| `scripts/lean_gate.py`, `scripts/leanlex.py`, `scripts/lean/` | The Lean gate: source scan, build, pinned packages, `leanchecker` kernel replay, out-of-band axiom audit |
+| `scripts/second_kernel.sh` | Dry run of the independent kernels con-ron and nanoda |
 | `scripts/verify_195_bank.py` | Reference exact rational certificate verifier (Python standard library only) |
 | `scripts/verify_195_lcm_exact.py` | Independent LCM-scaled exact integer verifier for `attempt_14_cert.json` (~5 s, 9 planted negative controls) |
 | `data/` | The certificates and diagnostics read by the verifiers, with `data/SHA256SUMS` |
 | `paper/` | Companion note (`.tex`, `.pdf`, `.bib`) |
 | `CONTINUE_PROMPT.md` | Continuation brief covering verified tiers, the `3.75–4.0` LP bottleneck, and next research/Lean tracks |
-| `.github/workflows/ci.yml` | GitHub Actions CI running Lean build, axiom audit, both independent verifiers, and SHA-256 checks |
+| `.github/workflows/verify.yml` | GitHub Actions CI running `verify.sh` |
+| `.github/workflows/palomar-preflight.yml` | Advisory mechanical preflight of a formal-proof registry (run by a maintainer) |
 | `verify.sh` | End-to-end check |
 
 ## How to verify
 
-Requirements: [elan](https://lean-lang.org/install/) (it installs Lean `v4.34.1` from `lean-toolchain`), `git`, and Python 3.9 or later. The data files total about 130 MB.
+Requirements: [elan](https://lean-lang.org/install/) (it installs Lean `v4.37.0` from `lean-toolchain`), `git`, and Python 3.9 or later. The data files total about 130 MB.
 
 ```sh
 git clone https://github.com/rolottr/erdos-195-rank-growth.git
 cd erdos-195-rank-growth
 lake exe cache get   # download the prebuilt Mathlib for the pinned version
 ./verify.sh
+bash scripts/second_kernel.sh   # optional: the independent kernels con-ron and nanoda
 ```
 
-`verify.sh` runs `lake exe cache get` itself when Mathlib is missing. It then:
+`verify.sh` fetches the prebuilt Mathlib itself when it is missing. It then:
 
-1. scans every Lean source for `sorry`, `admit`, `native_decide`, `unsafe`, `axiom` declarations, `implemented_by` and `extern`, outside comments,
-2. runs `lake build` and fails on any error or warning,
-3. runs `lake env lean Audit.lean`, prints the axioms of the headline theorems and fails unless every audited declaration uses only `propext`, `Classical.choice` and `Quot.sound`,
-4. replays `data/attempt_14_cert.json` (Theorem 3, row 4) via `scripts/verify_195_bank.py` in exact rational arithmetic (about 50 seconds),
-5. runs the independent LCM-scaled exact integer verifier `scripts/verify_195_lcm_exact.py --self-test` (9 planted negative controls + positive control) and replays `data/attempt_14_cert.json` (about 5 seconds), confirming exact agreement on the lowest-terms rational bound (`3.7537326836`) and `overlap_rows = 0`,
-6. runs `scripts/verify_195_bank.py --self-test`: the certificates for 3.7386, 3.7183 and 3.7129, the Lean certificate `uncondCertR5` read from `Erdos195/RankGrowth.lean`, the Section 9 diagnostics and 17 planted negative controls (about 70 seconds; `./verify.sh --quick` skips this step),
-7. checks `data/SHA256SUMS` and that the note is present,
+1. checks the text: the definitions of `Challenge.lean` are word for word those of the proof modules and of the stored upstream files; `Challenge.lean` and `Solution.lean` are what `scripts/gen_statements.py` writes; `formalization.yaml` is what `scripts/gen_formalization.py` writes; no `sorry`, `admit`, `native_decide` or axiom in the proof modules;
+2. builds with `lake build` and fails on any error or on any warning other than the 22 `sorry` warnings of `Challenge.lean`;
+3. elaborates `Challenge.lean` and requires exactly those 22 `sorry` warnings and nothing else;
+4. runs the Lean gate `scripts/lean_gate.py`: `lake build`, the pinned packages, `leanchecker` replaying every declaration of the eight local modules behind `Solution.lean` in the kernel, and an axiom audit of the 22 compared theorems run outside the audited modules (axioms within `propext`, `Classical.choice` and `Quot.sound`);
+5. runs `lake comparator --config comparator.json` on `Challenge` and `Solution`;
+6. replays `data/attempt_14_cert.json` (Theorem 3, row 4) in exact arithmetic with `scripts/verify_195_bank.py` (about 30 seconds) and with the independent `scripts/verify_195_lcm_exact.py`, whose self-test (9 planted negative controls) runs first, confirming exact agreement on the lowest-terms rational bound (`3.7537326836`) and `overlap_rows = 0`;
+7. runs `scripts/verify_195_bank.py --self-test`: the certificates for 3.7386, 3.7183 and 3.7129, the Lean certificate `uncondCertR5` read from `Erdos195/RankGrowth.lean`, the Section 9 diagnostics and 17 planted negative controls (about 70 seconds; `./verify.sh --quick` skips this step);
+8. checks `data/SHA256SUMS` and that the note is present,
 
-and prints `VERIFY_OK` as its last line when everything passes. For build planning, validation of the combined multiscale proof and certificate took about 100 seconds and about 9 GB of RAM with prebuilt Mathlib. In this release the transfer proof and concrete certificate compile as separate modules. Times vary by machine.
+and prints `VERIFY_OK` as its last line when everything passes. `scripts/second_kernel.sh` exports the 22 compared theorems from `Challenge` and from `Solution` with `leanexport`, replays the Solution export with con-ron and nanoda, requires that con-ron justify every compared theorem by the solution and that nanoda report no typechecker error, and requires that nanoda reject the Challenge export, which rests on `sorryAx`, naming that axiom as the reason in its log.
+
+For build planning, on the compute host used for version 1.3.0 (one thread, prebuilt Mathlib, Linux x86-64, host shared with other jobs) the clean `lake build` took about 3 minutes, `verify.sh` about 6 to 7 minutes and the second kernels about 4 minutes with their exports; the slowest module is `Erdos195/MultiScaleCertificate.lean` (about 100 s in `lake build`), and the peak resident set size of a module was about 4.5 GiB (`Erdos195/MultiScaleCertificate.lean`; a module that only imports Mathlib needs about 3.2 GiB under this toolchain on that host). The exact receipts of the gates on the tree of this version are kept in the blind-review packet of the development record. Times vary by machine.
 
 A single certificate can be replayed on its own with `python3 -B -O scripts/verify_195_lcm_exact.py --cert data/attempt_14_cert.json` (~5 s) or `python3 -B -O scripts/verify_195_bank.py --cert data/<file>.json`. To rebuild the note: `tectonic paper/erdos195_rank_growth.tex`.
 
 ## Provenance and AI assistance
 
-Authored and maintained by Nicolas Fernando Martini (nmartini.dev@gmail.com). The proofs, the Lean formalisation, the certificates, the verifiers and the note were produced with AI assistance (Gemini 4 Neon and Codex GPT-6.3 Astra). Claude Opus 5.5 assembled version 1.0.0 from the development tree, and Grok 4.7 performed the independent cross-family blind adversarial review of the version 1.2.0 `3.7537326836` certificate promotion and dual-verifier packet (verdict: no objection found after four local prose fixes). The results in the Lean table are machine-checked by the Lean 4 kernel with standard axioms only. Everything else is a proof on paper together with exact-arithmetic replays of stored certificates, reviewed by AI reviewers across multiple model families and not by a human referee.
+Authored and maintained by Nicolas Fernando Martini (nmartini.dev@gmail.com). The proofs, the Lean formalisation, the certificates, the verifiers and the note were produced with AI assistance (Gemini 4 Neon and Codex GPT-6.3 Astra). Claude Opus 5.5 assembled version 1.0.0 from the development tree, and Grok 4.7 performed the independent cross-family blind adversarial review of the version 1.2.0 `3.7537326836` certificate promotion and dual-verifier packet (verdict: no objection found after four local prose fixes). A GLM 5.4 session made the port to `v4.37.0` and the module system and prepared the registry files of version 1.3.0 (no mathematics was added; the one tactic-line edit of the port leaves the compiled module byte-identical). On 26 December 2026 two independent sessions of another model family (Gemini) reviewed the port, a proof-blind statement check and a blind adversarial review; neither found a mathematical or kernel defect, and their corrections of documentation, metadata, the workflow and the test scripts are part of version 1.3.0 (the corrected text itself was not reviewed again). The results in the Lean table are machine-checked by the Lean 4 kernel with standard axioms only. Everything else is a proof on paper together with exact-arithmetic replays of stored certificates, reviewed by AI reviewers across multiple model families and not by a human referee.
 
 ## License
 

@@ -1,0 +1,23 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      # one Lean process at a time with one thread each: the largest module needs about 4.5 GiB, and a
+      # standard runner has 7 GiB (verify.sh sets the same default; this pins it for the workflow itself)
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify the Lean 4 proofs (kernel replay, axioms, statement identity, comparator) and replay the certificates
+        run: bash verify.sh

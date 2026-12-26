@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# End-to-end verification for this repository.
-# Runs from a clean clone: source scan, Lean build, axiom audit, exact-arithmetic
-# replay of the certificates. Ends with the single line VERIFY_OK, or exits
-# non-zero with VERIFY_FAILED.
+# End-to-end verification of this repository from a clean clone (Lean 4 v4.37.0, Mathlib v4.37.0).
+#   1. textual statement checks (definitions copied word for word from the stored upstream files, identical
+#      statements, formalization.yaml generated from the Lean files, no banned construct)
+#   2. the Lean build (zero errors; the only warnings are the statement holes of Challenge.lean)
+#   3. Challenge.lean elaborates with exactly the compared statements as `sorry`, nothing else
+#   4. the Lean gate: build, pinned packages, leanchecker kernel replay of the eight local modules behind Solution.lean, out-of-band axiom audit
+#   5. the registry comparator on Challenge / Solution
+#   6. exact-arithmetic replay of the paper certificates (not in Lean) and the data checksums
+# The second kernels (con-ron, nanoda) are run separately: bash scripts/second_kernel.sh.
+# Ends with the single line VERIFY_OK, or exits non-zero with VERIFY_FAILED.
 #
-# Usage: ./verify.sh          full run (Lean, axioms, 3.7537 certificate, self-test)
-#        ./verify.sh --quick  skip the verifier self-test (saves about 70 s)
+# Usage: ./verify.sh          full run
+#        ./verify.sh --quick  skip the verifiers' self-tests (saves about 75 s)
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -20,85 +26,61 @@ command -v lake >/dev/null 2>&1 || fail "lake not found (install elan: https://l
 PY="$(command -v python3 || true)"
 [ -n "$PY" ] || fail "python3 not found"
 export PYTHONDONTWRITEBYTECODE=1
+export PATH="${ELAN_HOME:-$HOME/.elan}/bin:$PATH"
+export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-1}"
 
-LEAN_FILES="Erdos195.lean Erdos195/*.lean Audit.lean"
+echo "== 1. Statements: definitions copied word for word (against the stored upstream files), identical statements, no banned construct"
+"$PY" -B scripts/verify_statements.py
+"$PY" -B scripts/gen_formalization.py --check
 
-echo "== 1. Source scan =="
-"$PY" - $LEAN_FILES <<'PYEOF'
-import re, sys
-bad = []
-patterns = {
-    "sorry": r"\bsorry\b",
-    "admit": r"\badmit\b",
-    "native_decide": r"\bnative_decide\b",
-    "unsafe": r"\bunsafe\b",
-    "axiom declaration": r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)?axiom\s",
-    "implemented_by": r"\bimplemented_by\b",
-    "extern": r"@\[\s*extern\b",
-    "debug.skipKernelTC": r"skipKernelTC",
-}
-for path in sys.argv[1:]:
-    text = open(path, encoding="utf-8").read()
-    code = re.sub(r"/-.*?-/", "", text, flags=re.S)   # block and doc comments
-    code = re.sub(r"--[^\n]*", "", code)              # line comments
-    for name, pat in patterns.items():
-        for m in re.finditer(pat, code, re.M):
-            bad.append(f"{path}: {name}")
-if bad:
-    print("\n".join(sorted(set(bad))))
-    sys.exit(1)
-print(f"source scan OK ({len(sys.argv) - 1} files; no sorry, admit, native_decide, unsafe, axiom)")
-PYEOF
-
-echo "== 2. lake build =="
-if [ ! -d .lake/packages/mathlib ]; then
+echo "== 2. Lean toolchain and Mathlib build"
+if [ ! -d .lake/packages/mathlib/.lake/build ]; then
   echo "Mathlib not present: fetching the prebuilt Mathlib cache (lake exe cache get)"
-  lake exe cache get
+  lake exe cache get || echo "(cache fetch unavailable; building from source)"
 fi
-BUILD_LOG="$(mktemp)"
-lake build 2>&1 | tee "$BUILD_LOG"
-if grep -Eq "(^|[^A-Za-z])(error|warning):" "$BUILD_LOG"; then
-  rm -f "$BUILD_LOG"; fail "lake build reported errors or warnings"
+[ "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.0" ] || fail "lean-toolchain is not v4.37.0"
+[ "$(cat .lake/packages/mathlib/lean-toolchain)" = "$(cat lean-toolchain)" ] || fail "Mathlib toolchain differs from lean-toolchain"
+# one build; its output is shown without the statement holes of Challenge.lean, which are counted below
+SORRY_RE='^warning: Challenge\.lean:[0-9]+:[0-9]+: declaration uses `sorry`$'
+echo "building (lake build, LEAN_NUM_THREADS=$LEAN_NUM_THREADS); the build output follows when the build ends"
+BUILD_LOG="$(lake build 2>&1)" || { echo "$BUILD_LOG"; fail "lake build failed"; }
+# the only tolerated warnings are the `sorry` warnings of Challenge.lean, exactly one per compared theorem
+echo "$BUILD_LOG" | grep -vE "$SORRY_RE" || true
+n_expected="$("$PY" -B -c 'import json; print(len(json.load(open("comparator.json"))["theorem_names"]))')"
+n_sorry="$(echo "$BUILD_LOG" | grep -cE "$SORRY_RE" || true)"
+UNEXPECTED="$(echo "$BUILD_LOG" | grep -E "(^|[^A-Za-z])(error|warning):" | grep -vE "$SORRY_RE" || true)"
+if [ -n "$UNEXPECTED" ]; then
+  echo "$UNEXPECTED"; fail "lake build reported errors or warnings other than the Challenge.lean statement holes"
 fi
-rm -f "$BUILD_LOG"
+[ "$n_sorry" -eq "$n_expected" ] || fail "expected $n_expected sorry warnings from Challenge.lean in the build log, found $n_sorry"
+echo "PASS: lake build with $n_expected statement holes in Challenge.lean and no other warning"
 
-echo "== 3. Axiom audit (lake env lean Audit.lean) =="
-AUDIT_LOG="$(mktemp)"
-lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true \
-  Audit.lean > "$AUDIT_LOG" 2>&1 || { cat "$AUDIT_LOG"; rm -f "$AUDIT_LOG"; fail "Audit.lean failed"; }
-"$PY" - "$AUDIT_LOG" <<'PYEOF'
-import re, sys
-out = open(sys.argv[1], encoding="utf-8").read()
-if re.search(r":\d+:\d+: (error|warning)", out):
-    sys.exit("audit: errors or warnings in Audit.lean")
-allowed = {"propext", "Classical.choice", "Quot.sound"}
-rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", out)
-for name, ax in rows:
-    extra = {a.strip() for a in ax.split(",") if a.strip()} - allowed
-    if extra:
-        sys.exit(f"audit: {name} uses {sorted(extra)}")
-required = [
-    "Erdos195.MultiScale.uncond_multiscale_rank_growth",
-    "Erdos195.erdos_195_rank_growth_ge_36563_10000",
-    "Erdos195.erdos_195_ereal_limsup_ge_36563_10000",
-    "Erdos195.erdos_195_rank_growth_ge_three",
-    "Erdos195.erdos_195_rank_growth_ge_6903_2000",
-    "Erdos195.erdos_195_ereal_limsup_ge_6903_2000",
-    "Erdos195.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond",
-    "Erdos195.erdos_195_rank_growth_ge_baseline_uncond",
-    "Erdos195.erdos_195_rank_growth_ge_certZ_uncond",
-]
-found = dict(rows)
-missing = [n for n in required if n not in found]
-if missing:
-    sys.exit(f"audit: missing headline declarations {missing}")
-for n in required:
-    print(f"  {n}: [{found[n]}]")
-print(f"audit OK ({len(rows)} declarations, axioms within {sorted(allowed)})")
-PYEOF
-rm -f "$AUDIT_LOG"
+echo "== 3. Challenge.lean: exactly the compared statements are holes"
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+n_expected="$("$PY" -B -c 'import json; print(len(json.load(open("comparator.json"))["theorem_names"]))')"
+lake env lean Challenge.lean > "$tmpdir/challenge.log" 2>&1 || { cat "$tmpdir/challenge.log"; fail "Challenge.lean did not elaborate"; }
+cat "$tmpdir/challenge.log"
+n_sorry="$(grep -cE "declaration uses .sorry." "$tmpdir/challenge.log" || true)"
+[ "$n_sorry" -eq "$n_expected" ] || fail "expected $n_expected sorry warnings in Challenge.lean, found $n_sorry"
+if grep -E "error|warning" "$tmpdir/challenge.log" | grep -Ev "declaration uses .sorry." | grep -q .; then
+  cat "$tmpdir/challenge.log"; fail "unexpected diagnostics in Challenge.lean"
+fi
+echo "PASS: Challenge.lean elaborates with exactly the $n_expected statement holes"
 
-echo "== 4. Exact-arithmetic replay of attempt_14_cert.json via reference verifier (about 50 s) =="
+echo "== 4. Lean gate: build, leanchecker kernel replay, axiom audit of the compared theorems"
+gate_args="--root $PWD --module Erdos195.MainTheorem --module Solution"
+for name in $("$PY" -B -c 'import json; print(" ".join(json.load(open("comparator.json"))["theorem_names"]))'); do
+  gate_args="$gate_args --theorem $name"
+done
+"$PY" -B scripts/lean_gate.py $gate_args | tee "$tmpdir/gate.log"
+grep -qx "RESULT: PASS" "$tmpdir/gate.log" || fail "Lean gate did not print RESULT: PASS"
+
+echo "== 5. Comparator on Challenge and Solution"
+lake comparator --config comparator.json | tee "$tmpdir/comparator.log"
+grep -q "Your solution is okay" "$tmpdir/comparator.log" || fail "comparator did not accept the solution"
+
+echo "== 6. Exact-arithmetic replay of attempt_14_cert.json (paper Theorem 3, 3.7537326836; not in Lean)"
 CERT_OUT="$("$PY" -B -O scripts/verify_195_bank.py --cert data/attempt_14_cert.json)" \
   || { echo "$CERT_OUT"; fail "data/attempt_14_cert.json rejected by verify_195_bank.py"; }
 BANK_EXACT="$("$PY" - "$CERT_OUT" <<'PYEOF'
@@ -119,9 +101,10 @@ print(res["exact_bound"])
 PYEOF
 )"
 
-echo "== 4b. Independent LCM-scaled exact integer verifier (self-test + attempt_14_cert.json, about 5 s) =="
-"$PY" -B -O scripts/verify_195_lcm_exact.py --self-test | tee /dev/stderr | tail -1 | grep -qx "CONTROL_OK" \
-  || fail "verify_195_lcm_exact.py --self-test failed"
+echo "== 6b. Independent LCM-scaled exact integer verifier (self-test + attempt_14_cert.json)"
+LCM_SELF="$("$PY" -B -O scripts/verify_195_lcm_exact.py --self-test)" || { echo "$LCM_SELF"; fail "verify_195_lcm_exact.py --self-test failed"; }
+echo "$LCM_SELF"
+[ "$(echo "$LCM_SELF" | tail -1)" = "CONTROL_OK" ] || { echo "$LCM_SELF"; fail "verify_195_lcm_exact.py --self-test failed"; }
 LCM_OUT="$("$PY" -B -O scripts/verify_195_lcm_exact.py --cert data/attempt_14_cert.json)" \
   || { echo "$LCM_OUT"; fail "scripts/verify_195_lcm_exact.py rejected data/attempt_14_cert.json"; }
 "$PY" - "$LCM_OUT" "$BANK_EXACT" <<'PYEOF'
@@ -145,14 +128,15 @@ print("verify_195_lcm_exact.py OK: exact_bound matches verify_195_bank.py, overl
 PYEOF
 
 if [ "$QUICK" = 1 ]; then
-  echo "== 5. Verifier self-test skipped (--quick) =="
+  echo "== 7. Verifier self-test skipped (--quick) =="
 else
-  echo "== 5. Verifier self-test: 3.7386, 3.7183, 3.7129 certificates, Lean certificate, controls (about 70 s) =="
-  "$PY" -B scripts/verify_195_bank.py --self-test | tee /dev/stderr | tail -1 | grep -qx "ALL_CHECKS_PASSED" \
-    || fail "verify_195_bank.py --self-test failed"
+  echo "== 7. Verifier self-test: 3.7386, 3.7183, 3.7129 certificates, Lean certificate, controls (about 70 s)"
+  BANK_SELF="$("$PY" -B scripts/verify_195_bank.py --self-test)" || { echo "$BANK_SELF"; fail "verify_195_bank.py --self-test failed"; }
+  echo "$BANK_SELF"
+  [ "$(echo "$BANK_SELF" | tail -1)" = "ALL_CHECKS_PASSED" ] || { echo "$BANK_SELF"; fail "verify_195_bank.py --self-test failed"; }
 fi
 
-echo "== 6. Data checksums and paper =="
+echo "== 8. Data checksums and paper"
 if command -v shasum >/dev/null 2>&1; then
   shasum -a 256 -c data/SHA256SUMS
 elif command -v sha256sum >/dev/null 2>&1; then

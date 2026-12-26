@@ -1,9 +1,11 @@
-import Erdos195.Definitions
+module
+
+public import Erdos195.Definitions
 
 /-!
 # Bounds & Specification Extension — Erdős Problem #195
 
-Pure-Mathlib (`v4.34.1`, zero `sorry`, zero `native_decide`, standard axioms only) formal
+Pure-Mathlib (`v4.37.0`, zero `sorry`, zero `native_decide`, standard axioms only) formal
 specification layer importing `Erdos195.Definitions` and stating:
 
 1. The bijective occurrence-time radius `Erdos195.T_Z (f : ℕ ≃ ℤ) (r : ℕ)` and rational
@@ -12,12 +14,24 @@ specification layer importing `Erdos195.Definitions` and stating:
    `two_mul_le_T_Z`, `Filter.Frequently` / `EReal` `Filter.limsup` bridges, and logical links
    to `Erdos195Set`.
 2. The verbatim `google-deepmind/formal-conjectures` (`FormalConjectures/ErdosProblems/195.lean`,
-   commit `2c24ebe7`) upstream solved-variant statements (`erdos_195_leq_5_bound_stmt` [Ge19],
-   `erdos_195_leq_4_bound_stmt` [Ad22]) and implication helpers.
+   commit `2b49a08b6537b0b59830b21679f9c5a92c06981c`) upstream solved-variant statements
+   (`erdos_195_leq_5_bound_stmt` [Ge19], `erdos_195_leq_4_bound_stmt` [Ad22]) and implication helpers.
+
+**On the two upstream variants (`sSup` without `BddAbove`):** they state an upper bound on
+`sSup Erdos195Set`, a set of naturals, without `BddAbove Erdos195Set`. Mathlib's `Nat.sSup` of an
+unbounded set is the junk value `0`, so a statement of that shape can hold trivially
+(google-deepmind/formal-conjectures issue 11885). The two statements are kept here only as a
+record of the upstream text and of elementary relations between them: they are not among the
+compared theorems of `comparator.json`, `Challenge.lean` and `Solution.lean` do not restate them,
+and no compared theorem of this repository relies on them. Every `sSup` statement that is
+compared either states an equation `m = sSup Erdos195Set` or proves an upper bound from a
+displayed bijection, which gives `BddAbove Erdos195Set` for the nonempty set.
 
 **Scope note:** All definitions in this module concern one-sided bijections `f : ℕ ≃ ℤ`
 (matching `Erdos195/Definitions.lean` and `google-deepmind/formal-conjectures`).
 -/
+
+@[expose] public section
 
 namespace Erdos195
 
@@ -63,7 +77,7 @@ theorem T_Z_mono (f : ℕ ≃ ℤ) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
 
 /-- Exact pigeonhole lower bound: the `2 * r + 1` distinct integers in `[-r, r]` map injectively
 into `{0, ..., T_Z f r}`, so `2 * r ≤ T_Z f r`. -/
-theorem two_mul_le_T_Z (f : ℕ ≃ ℤ) (r : ℕ) : 2 * r ≤ T_Z f r := by
+theorem two_mul_le_T_Z_thm (f : ℕ ≃ ℤ) (r : ℕ) : 2 * r ≤ T_Z f r := by
   let I : Finset ℤ := Finset.Icc (-(r : ℤ)) (r : ℤ)
   have hsub : I.image f.symm ⊆ Finset.range (T_Z f r + 1) := by
     intro n hn
@@ -80,7 +94,7 @@ theorem two_mul_le_T_Z (f : ℕ ≃ ℤ) (r : ℕ) : 2 * r ≤ T_Z f r := by
   omega
 
 /-- Monotonicity of `erdos_195_rank_growth_ge_stmt` in the threshold `q`. -/
-theorem erdos_195_rank_growth_ge_mono {q₁ q₂ : ℚ} (hq : q₁ ≤ q₂)
+theorem erdos_195_rank_growth_ge_mono_thm {q₁ q₂ : ℚ} (hq : q₁ ≤ q₂)
     (h : erdos_195_rank_growth_ge_stmt q₂) :
     erdos_195_rank_growth_ge_stmt q₁ := by
   intro f hf ε hε R
@@ -91,19 +105,19 @@ theorem erdos_195_rank_growth_ge_mono {q₁ q₂ : ℚ} (hq : q₁ ≤ q₂)
 
 /-- Unconditional pigeonhole baseline: `erdos_195_rank_growth_ge_stmt 2` holds for all bijections
 (even without using `¬ HasMonotoneAP f 4`). -/
-theorem erdos_195_rank_growth_ge_two : erdos_195_rank_growth_ge_stmt 2 := by
+theorem erdos_195_rank_growth_ge_two_thm : erdos_195_rank_growth_ge_stmt 2 := by
   intro f _ ε hε R
   refine ⟨max R 1, le_max_left R 1, lt_of_lt_of_le Nat.zero_lt_one (le_max_right R 1), ?_⟩
   set r := max R 1
   have h2 : (2 : ℚ) * (r : ℚ) ≤ (T_Z f r : ℚ) := by
-    exact_mod_cast two_mul_le_T_Z f r
+    exact_mod_cast two_mul_le_T_Z_thm f r
   have hrmul : (0 : ℚ) ≤ (r : ℚ) := Nat.cast_nonneg r
   have hle : (2 - ε) * (r : ℚ) ≤ (2 : ℚ) * (r : ℚ) :=
     mul_le_mul_of_nonneg_right (by linarith) hrmul
   exact le_trans hle h2
 
 /-- Equivalence with `Filter.Frequently` along `Filter.atTop`. -/
-theorem erdos_195_rank_growth_ge_iff_frequently (q : ℚ) :
+theorem erdos_195_rank_growth_ge_iff_frequently_thm (q : ℚ) :
     erdos_195_rank_growth_ge_stmt q ↔
       ∀ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 4 →
         ∀ ε : ℚ, 0 < ε → ∃ᶠ r : ℕ in atTop, 0 < r ∧ (q - ε) * (r : ℚ) ≤ (T_Z f r : ℚ) := by
@@ -111,7 +125,7 @@ theorem erdos_195_rank_growth_ge_iff_frequently (q : ℚ) :
 
 /-- Bridge to `EReal` `Filter.limsup`: `erdos_195_rank_growth_ge_stmt q` implies
 `(q : EReal) ≤ limsup_{r → ∞} (T_Z f r / r)` for every monotone-4-AP-avoiding `f : ℕ ≃ ℤ`. -/
-theorem erdos_195_rank_growth_implies_ereal_limsup {q : ℚ}
+theorem erdos_195_rank_growth_implies_ereal_limsup_thm {q : ℚ}
     (h : erdos_195_rank_growth_ge_stmt q) (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 4) :
     ((q : ℝ) : EReal) ≤
       Filter.limsup (fun r : ℕ ↦ (((T_Z f r : ℝ) / (r : ℝ)) : EReal)) atTop := by
@@ -136,15 +150,15 @@ theorem erdos_195_rank_growth_implies_ereal_limsup {q : ℚ}
 
 /-- Connection to `Erdos195`: if `4 = sSup Erdos195Set`, then every `f : ℕ ≃ ℤ` has a monotone
 4-AP, so `erdos_195_rank_growth_ge_stmt q` holds vacuously for every `q : ℚ`. -/
-theorem erdos_195_rank_growth_of_four_eq_sSup (h4 : 4 = sSup Erdos195Set) (q : ℚ) :
+theorem erdos_195_rank_growth_of_four_eq_sSup_thm (h4 : 4 = sSup Erdos195Set) (q : ℚ) :
     erdos_195_rank_growth_ge_stmt q := by
-  have hall := (four_eq_sSup_erdos195Set_iff.mp h4).1
+  have hall := (four_eq_sSup_erdos195Set_iff_thm.mp h4).1
   intro f hf
   exact False.elim (hf (hall f))
 
 /-- Contrapositive connection to `Erdos195`: refuting `erdos_195_rank_growth_ge_stmt q` for any `q`
 witnesses a monotone-4-AP-avoiding bijection `ℕ ≃ ℤ` (and hence `sSup Erdos195Set ≤ 3`). -/
-theorem sSup_le_three_of_not_rank_growth {q : ℚ}
+theorem sSup_le_three_of_not_rank_growth_thm {q : ℚ}
     (hnot : ¬ erdos_195_rank_growth_ge_stmt q) :
     sSup Erdos195Set ≤ 3 := by
   have hex : ∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 4 := by
@@ -152,7 +166,7 @@ theorem sSup_le_three_of_not_rank_growth {q : ℚ}
     push Not at hall
     exact hnot (fun f hf ↦ False.elim (hf (hall f)))
   rcases hex with ⟨f, hf⟩
-  exact sSup_erdos195Set_le_of_avoiding f hf
+  exact sSup_erdos195Set_le_of_avoiding_thm f hf
 
 /-! ## Part 2: Verbatim `FormalConjectures` Upstream Variant Statements -/
 
@@ -192,12 +206,12 @@ theorem leq_5_of_leq_4 (h : erdos_195_leq_4_bound_stmt) : erdos_195_leq_5_bound_
 /-- A single bijection `f : ℕ ≃ ℤ` avoiding monotone 5-APs certifies `erdos_195_leq_4_bound_stmt`. -/
 theorem erdos_195_leq_4_of_avoiding_five (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 5) :
     erdos_195_leq_4_bound_stmt :=
-  sSup_erdos195Set_le_of_avoiding (m := 4) f hf
+  sSup_erdos195Set_le_of_avoiding_thm (m := 4) f hf
 
 /-- A single bijection `f : ℕ ≃ ℤ` avoiding monotone 6-APs certifies `erdos_195_leq_5_bound_stmt`. -/
 theorem erdos_195_leq_5_of_avoiding_six (f : ℕ ≃ ℤ) (hf : ¬ HasMonotoneAP f 6) :
     erdos_195_leq_5_bound_stmt :=
-  sSup_erdos195Set_le_of_avoiding (m := 5) f hf
+  sSup_erdos195Set_le_of_avoiding_thm (m := 5) f hf
 
 /-- Any positive lower bound `3 ≤ sSup Erdos195Set` implies `BddAbove Erdos195Set`
 (ruling out the Mathlib `Nat.sSup = 0` unbounded junk value). -/
@@ -240,8 +254,10 @@ theorem three_eq_sSup_of_three_le_and_avoiding_four (h3 : erdos_195_three_le_stm
     (h4 : ∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 4) :
     3 = sSup Erdos195Set := by
   rcases h4 with ⟨f, hf⟩
-  have hle : sSup Erdos195Set ≤ 3 := sSup_erdos195Set_le_of_avoiding (m := 3) f hf
+  have hle : sSup Erdos195Set ≤ 3 := sSup_erdos195Set_le_of_avoiding_thm (m := 3) f hf
   have h3' : 3 ≤ sSup Erdos195Set := h3
   omega
 
 end Erdos195
+
+end

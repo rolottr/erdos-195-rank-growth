@@ -1,5 +1,7 @@
-import Erdos195.Bounds
-import Erdos195.RankGrowth
+module
+
+public import Erdos195.Bounds
+public import Erdos195.RankGrowth
 
 /-!
 # Multiscale transfer for the rank-growth bound
@@ -10,6 +12,8 @@ F3a, AP4, Fork6 and Glue constraints to a bound on rank growth. The certificate 
 bijection is avoidance of monotone four-term progressions. If no such bijection exists,
 the bound holds vacuously.
 -/
+
+@[expose] public section
 
 namespace Erdos195.MultiScale
 
@@ -57,10 +61,10 @@ def BMap.eval : ℕ → (ℕ → ℝ) → BMap → ℝ
   | d + 1, f, .node l r =>
       BMap.eval d (fun n => f (2 * n)) l + BMap.eval d (fun n => f (2 * n + 1)) r
 
-private theorem BMap.wf_empty (d : ℕ) : BMap.wf d .empty := by
+theorem BMap.wf_empty (d : ℕ) : BMap.wf d .empty := by
   cases d <;> trivial
 
-private theorem BMap.wf_add (d k : ℕ) (v : ℤ) : ∀ (m : BMap), m.wf d → (BMap.add d k v m).wf d := by
+theorem BMap.wf_add (d k : ℕ) (v : ℤ) : ∀ (m : BMap), m.wf d → (BMap.add d k v m).wf d := by
   induction d generalizing k with
   | zero =>
     intro m _
@@ -76,7 +80,7 @@ private theorem BMap.wf_add (d k : ℕ) (v : ℤ) : ∀ (m : BMap), m.wf d → (
       simp only [BMap.add]
       split_ifs <;> simp [BMap.wf, hm.1, hm.2, ih (k / 2) l hm.1, ih (k / 2) r hm.2]
 
-private theorem BMap.eval_allZero (d : ℕ) (f : ℕ → ℝ) :
+theorem BMap.eval_allZero (d : ℕ) (f : ℕ → ℝ) :
     ∀ (m : BMap), m.allZero = true → BMap.eval d f m = 0 := by
   induction d generalizing f with
   | zero =>
@@ -96,7 +100,7 @@ private theorem BMap.eval_allZero (d : ℕ) (f : ℕ → ℝ) :
       simp only [BMap.allZero, Bool.and_eq_true] at hz
       simp [BMap.eval, ih (fun n => f (2 * n)) l hz.1, ih (fun n => f (2 * n + 1)) r hz.2]
 
-private theorem BMap.eval_add (d k : ℕ) (v : ℤ) (f : ℕ → ℝ) (hk : k < 2 ^ d) :
+theorem BMap.eval_add (d k : ℕ) (v : ℤ) (f : ℕ → ℝ) (hk : k < 2 ^ d) :
     ∀ (m : BMap), m.wf d → BMap.eval d f (BMap.add d k v m) = BMap.eval d f m + (v : ℝ) * f k := by
   induction d generalizing k f with
   | zero =>
@@ -145,7 +149,7 @@ private theorem BMap.eval_add (d k : ℕ) (v : ℤ) (f : ℕ → ℝ) (hk : k < 
 
 /-! ## Two-Sided Affine Scale-Shift & Finite Multiplicative Grid `GridAvg` -/
 
-private theorem harmonic_scale_shift_nat_upper (ψ : ℕ → ℝ) (h0 : ∀ n, 0 ≤ ψ n) (h1 : ∀ n, ψ n ≤ 1)
+theorem harmonic_scale_shift_nat_upper (ψ : ℕ → ℝ) (h0 : ∀ n, 0 ≤ ψ n) (h1 : ∀ n, ψ n ≤ 1)
     (c L : ℕ) (hc : 1 ≤ c) (hdvd : c ∣ L) (hL : 1 ≤ L) (N : ℕ) :
     (1 / (L : ℝ)) * ∑ r ∈ Finset.range L, ∑ t ∈ Finset.Icc 1 N, ψ (c * t + r) / (t : ℝ) ≤
       (L : ℝ) + ∑ n ∈ Finset.Icc 1 N, ψ n / (n : ℝ) := by
@@ -168,7 +172,7 @@ private theorem harmonic_scale_shift_nat_upper (ψ : ℕ → ℝ) (h0 : ∀ n, 0
     rw [hsub]; field_simp
   linarith
 
-private theorem harmonic_tail_mul_le (c N : ℕ) (hc : 1 ≤ c) :
+theorem harmonic_tail_mul_le (c N : ℕ) (hc : 1 ≤ c) :
     ∑ n ∈ Finset.Ioc N (c * N), (1 : ℝ) / (n : ℝ) ≤ (c : ℝ) := by
   calc ∑ n ∈ Finset.Ioc N (c * N), (1 : ℝ) / (n : ℝ)
       ≤ ∑ _n ∈ Finset.Ioc N (c * N), (1 : ℝ) / ((N + 1 : ℕ) : ℝ) := by
@@ -184,7 +188,7 @@ private theorem harmonic_tail_mul_le (c N : ℕ) (hc : 1 ≤ c) :
           omega
         exact_mod_cast hle
 
-private theorem harmonic_scale_shift_sub_nat_upper (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (h1 : ∀ z, φ z ≤ 1)
+theorem harmonic_scale_shift_sub_nat_upper (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (h1 : ∀ z, φ z ≤ 1)
     (c L : ℕ) (hc : 1 ≤ c) (hdvd : c ∣ L) (hL : 1 ≤ L) (N : ℕ) :
     (1 / (L : ℝ)) * ∑ r ∈ Finset.range L, ∑ t ∈ Finset.Icc 1 N, φ ((r : ℤ) - (c : ℤ) * (t : ℤ)) / (t : ℝ) ≤
       2 * (L : ℝ) + ∑ n ∈ Finset.Icc 1 N, φ (-(n : ℤ)) / (n : ℝ) := by
@@ -317,7 +321,7 @@ private theorem harmonic_scale_shift_sub_nat_upper (φ : ℤ → ℝ) (h0 : ∀ 
     have hcL : (c : ℝ) ≤ (L : ℝ) := by exact_mod_cast hc_le_L
     linarith
 
-private theorem harmonic_scale_shift_sub_nat_lower (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (h1 : ∀ z, φ z ≤ 1)
+theorem harmonic_scale_shift_sub_nat_lower (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (h1 : ∀ z, φ z ≤ 1)
     (c L : ℕ) (hc : 1 ≤ c) (hdvd : c ∣ L) (hL : 1 ≤ L) (N : ℕ) :
     ∑ n ∈ Finset.Icc 1 N, φ (-(n : ℤ)) / (n : ℝ) ≤
       2 * (L : ℝ) + (1 / (L : ℝ)) * ∑ r ∈ Finset.range L, ∑ t ∈ Finset.Icc 1 N, φ ((r : ℤ) - (c : ℤ) * (t : ℤ)) / (t : ℝ) := by
@@ -340,7 +344,7 @@ private theorem harmonic_scale_shift_sub_nat_lower (φ : ℤ → ℝ) (h0 : ∀ 
     rw [hsub]; field_simp
   linarith
 
-private theorem sum_Zbox_neg (N : ℕ) (g : ℤ → ℝ) :
+theorem sum_Zbox_neg (N : ℕ) (g : ℤ → ℝ) :
     ∑ w ∈ Zbox N, g (-w) / (w.natAbs : ℝ) = ∑ w ∈ Zbox N, g w / (w.natAbs : ℝ) := by
   apply Finset.sum_bij (fun w _ => -w)
   · intro w hw; simp only [Zbox, Finset.mem_filter, Finset.mem_Icc] at hw ⊢; omega
@@ -398,7 +402,7 @@ theorem harmonic_affine_shift_Zbox (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (
 def powProd (ms : List ℕ) {E : ℕ} (e : Fin ms.length → Fin E) : ℕ :=
   ∏ j : Fin ms.length, (ms[j]) ^ (e j : ℕ)
 
-private theorem powProd_pos (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j]) {E : ℕ}
+theorem powProd_pos (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j]) {E : ℕ}
     (e : Fin ms.length → Fin E) : 0 < powProd ms e := by
   unfold powProd
   apply Finset.prod_pos
@@ -411,22 +415,22 @@ noncomputable def GridAvg (ms : List ℕ) (E L N : ℕ) (F : ℤ → ℤ → ℝ
     ∑ e : Fin ms.length → Fin E, ∑ r ∈ Finset.range L, ∑ w ∈ Zbox N,
       F (r : ℤ) (w * (powProd ms e : ℤ)) / (w.natAbs : ℝ)
 
-private theorem GridAvg_add (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ → ℝ) :
+theorem GridAvg_add (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ → ℝ) :
     GridAvg ms E L N (fun r u => F r u + G r u) = GridAvg ms E L N F + GridAvg ms E L N G := by
   unfold GridAvg
   simp_rw [add_div, Finset.sum_add_distrib, mul_add]
 
-private theorem GridAvg_sub (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ → ℝ) :
+theorem GridAvg_sub (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ → ℝ) :
     GridAvg ms E L N (fun r u => F r u - G r u) = GridAvg ms E L N F - GridAvg ms E L N G := by
   unfold GridAvg
   simp_rw [sub_div, Finset.sum_sub_distrib, mul_sub]
 
-private theorem GridAvg_const_mul (ms : List ℕ) (E L N : ℕ) (c : ℝ) (F : ℤ → ℤ → ℝ) :
+theorem GridAvg_const_mul (ms : List ℕ) (E L N : ℕ) (c : ℝ) (F : ℤ → ℤ → ℝ) :
     GridAvg ms E L N (fun r u => c * F r u) = c * GridAvg ms E L N F := by
   unfold GridAvg
   simp_rw [mul_div_assoc, ← Finset.mul_sum]; ring
 
-private theorem GridAvg_const (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L) (c : ℝ) :
+theorem GridAvg_const (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L) (c : ℝ) :
     GridAvg ms E L N (fun _ _ => c) = c * (2 * (harmonic N : ℝ)) := by
   unfold GridAvg
   have hEpos : (0 : ℝ) < ((E ^ ms.length : ℕ) : ℝ) := by exact_mod_cast Nat.pow_pos (by omega : 0 < E)
@@ -440,7 +444,7 @@ private theorem GridAvg_const (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL :
     Fintype.card_fin, nsmul_eq_mul]
   field_simp
 
-private theorem GridAvg_mono (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ → ℝ)
+theorem GridAvg_mono (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ → ℝ)
     (hFG : ∀ r u, F r u ≤ G r u) : GridAvg ms E L N F ≤ GridAvg ms E L N G := by
   unfold GridAvg
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -449,7 +453,7 @@ private theorem GridAvg_mono (ms : List ℕ) (E L N : ℕ) (F G : ℤ → ℤ �
   apply Finset.sum_le_sum; intro w _
   exact div_le_div_of_nonneg_right (hFG _ _) (Nat.cast_nonneg _)
 
-private theorem GridAvg_abs_le (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L)
+theorem GridAvg_abs_le (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L)
     (F : ℤ → ℤ → ℝ) (M : ℝ) (hM : ∀ r u, |F r u| ≤ M) :
     |GridAvg ms E L N F| ≤ M * (2 * (harmonic N : ℝ)) := by
   have hlo : GridAvg ms E L N (fun _ _ => -M) ≤ GridAvg ms E L N F :=
@@ -460,7 +464,7 @@ private theorem GridAvg_abs_le (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL 
   rw [GridAvg_const ms E L N hE hL M] at hhi
   rw [abs_le]; constructor <;> linarith
 
-private theorem GridAvg_neg (ms : List ℕ) (E L N : ℕ) (F : ℤ → ℤ → ℝ) :
+theorem GridAvg_neg (ms : List ℕ) (E L N : ℕ) (F : ℤ → ℤ → ℝ) :
     GridAvg ms E L N (fun r u => F r (-u)) = GridAvg ms E L N F := by
   unfold GridAvg
   congr 1
@@ -470,7 +474,7 @@ private theorem GridAvg_neg (ms : List ℕ) (E L N : ℕ) (F : ℤ → ℤ → �
   simpa [neg_mul] using this
 
 /-- Exact telescoping scale-invariance along a single generator `ms[j₀]`. -/
-private theorem GridAvg_mul_mem (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L)
+theorem GridAvg_mul_mem (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L)
     (j₀ : Fin ms.length) (F : ℤ → ℤ → ℝ) (M : ℝ) (hM : ∀ r u, |F r u| ≤ M) :
     |GridAvg ms E L N (fun r u => F r ((ms[j₀] : ℤ) * u)) - GridAvg ms E L N F| ≤
       (4 * M / (E : ℝ)) * (harmonic N : ℝ) := by
@@ -610,7 +614,7 @@ private theorem GridAvg_mul_mem (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL
 
 /-- Canonical pair equivalence on `GridAvg`: if `a * b₀ = b * a₀` (`a, a₀ ≠ 0`, `|a|, |a₀| ∈ ms`),
 then `(a, b)` and `(a₀, b₀)` have the same pair average up to `8 / E * H_N`. -/
-private theorem GridAvg_pair_canon (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L)
+theorem GridAvg_pair_canon (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L)
     (a b a₀ b₀ : ℤ) (ha : a ≠ 0) (hrel : a * b₀ = b * a₀)
     (ja : Fin ms.length) (hja : ms[ja] = a.natAbs)
     (ja₀ : Fin ms.length) (hja₀ : ms[ja₀] = a₀.natAbs)
@@ -712,7 +716,7 @@ private theorem GridAvg_pair_canon (ms : List ℕ) (E L N : ℕ) (hE : 1 ≤ E) 
 
 /-- 1D marginal equivalence on `GridAvg`: for `L = ∏ j, ms[j]^E` and any `a ≠ 0` with `|a| ∈ ms`,
 `GridAvg (fun r u => φ (r + a * u))` equals `∑_{z ∈ Zbox N} φ z / |z|` up to `3 * L`. -/
-private theorem GridAvg_marginal (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j])
+theorem GridAvg_marginal (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j])
     (E N : ℕ) (hE : 1 ≤ E) (a : ℤ) (ha : a ≠ 0) (ja : Fin ms.length) (hja : ms[ja] = a.natAbs)
     (φ : ℤ → ℝ) (h0 : ∀ z, 0 ≤ φ z) (h1 : ∀ z, φ z ≤ 1) :
     let L : ℕ := ∏ j : Fin ms.length, (ms[j]) ^ E
@@ -839,7 +843,7 @@ def checkBpsStrict (bps : List FFrac) : Bool :=
       checkBpsStrictAux b1 rest
   | _ => false
 
-private theorem checkBpsStrictAux_props : ∀ (prev : FFrac) (l : List FFrac),
+theorem checkBpsStrictAux_props : ∀ (prev : FFrac) (l : List FFrac),
     0 < prev.den → checkBpsStrictAux prev l = true →
     (∀ x ∈ l, 0 < x.den) ∧
     (∀ i j, i < j → j ≤ l.length →
@@ -888,7 +892,7 @@ private theorem checkBpsStrictAux_props : ∀ (prev : FFrac) (l : List FFrac),
           exact hmono_rest i' j' (by omega) (by simp at hj; omega)
     · simpa [List.length_cons, List.getD_cons_succ] using hlast_rest
 
-private theorem checkBpsStrict_props {bps : List FFrac} (h : checkBpsStrict bps = true) :
+theorem checkBpsStrict_props {bps : List FFrac} (h : checkBpsStrict bps = true) :
     2 ≤ bps.length ∧
     (bpAt bps 0).toReal = 0 ∧
     (bpAt bps (bps.length - 1)).toReal = 1 ∧
@@ -953,30 +957,30 @@ noncomputable def badInd (f : ℕ ≃ ℤ) (bps : List FFrac) (lam ρ : ℝ) (z 
      exact if xZ f z ≤ ρ ∨ ∃ i : ℕ, 0 < i ∧ i < bps.length - 1 ∧
        |xZ f z - lam * (bpAt bps i).toReal| ≤ ρ then 1 else 0
 
-private theorem indGt_bounds (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (i : ℕ) (z : ℤ) :
+theorem indGt_bounds (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (i : ℕ) (z : ℤ) :
     0 ≤ indGt f bps lam i z ∧ indGt f bps lam i z ≤ 1 := by
   unfold indGt; split_ifs <;> norm_num
 
-private theorem indGt_abs_le (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (i : ℕ) (z : ℤ) :
+theorem indGt_abs_le (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (i : ℕ) (z : ℤ) :
     |indGt f bps lam i z| ≤ 1 := by
   have ⟨h0, h1⟩ := indGt_bounds f bps lam i z
   rw [abs_of_nonneg h0]; exact h1
 
-private theorem indGt_zero (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (z : ℤ) :
+theorem indGt_zero (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (z : ℤ) :
     indGt f bps lam 0 z = 1 := by simp [indGt]
 
-private theorem indGt_top (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) {i : ℕ}
+theorem indGt_top (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) {i : ℕ}
     (hi : bps.length - 1 ≤ i) (h2 : 2 ≤ bps.length) (z : ℤ) :
     indGt f bps lam i z = 0 := by
   unfold indGt
   have hne : i ≠ 0 := by omega
   simp [hne, hi]
 
-private theorem badInd_bounds (f : ℕ ≃ ℤ) (bps : List FFrac) (lam ρ : ℝ) (z : ℤ) :
+theorem badInd_bounds (f : ℕ ≃ ℤ) (bps : List FFrac) (lam ρ : ℝ) (z : ℤ) :
     0 ≤ badInd f bps lam ρ z ∧ badInd f bps lam ρ z ≤ 1 := by
   unfold badInd; split_ifs <;> norm_num
 
-private theorem scaledBp_mono {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem scaledBp_mono {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     {i j : ℕ} (hij : i < j) (hj : j ≤ bps.length - 1) :
     scaledBp bps lam i < scaledBp bps lam j := by
@@ -1003,7 +1007,7 @@ private theorem scaledBp_mono {bps : List FFrac} (hbps : checkBpsStrict bps = tr
     · have hlt := hmono i j hij (by omega)
       nlinarith
 
-private theorem indGt_antitone (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem indGt_antitone (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     {i j : ℕ} (hij : i ≤ j) (hj : j ≤ bps.length - 1) (z : ℤ) :
     indGt f bps lam j z ≤ indGt f bps lam i z := by
@@ -1025,7 +1029,7 @@ private theorem indGt_antitone (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : chec
         · norm_num
         · exact le_rfl
 
-private theorem indGt_eq_one_imp {f : ℕ ≃ ℤ} {bps : List FFrac} {lam : ℝ} {j : ℕ} {z : ℤ}
+theorem indGt_eq_one_imp {f : ℕ ≃ ℤ} {bps : List FFrac} {lam : ℝ} {j : ℕ} {z : ℤ}
     (hj0 : j ≠ 0) (hjt : ¬ bps.length - 1 ≤ j) (h : indGt f bps lam j z = 1) :
     lam * (bpAt bps j).toReal < xZ f z := by
   unfold indGt at h
@@ -1034,7 +1038,7 @@ private theorem indGt_eq_one_imp {f : ℕ ≃ ℤ} {bps : List FFrac} {lam : ℝ
   · simpa [scaledBp, hj0, hjt] using hlt
   · norm_num at h
 
-private theorem indGt_eq_zero_imp {f : ℕ ≃ ℤ} {bps : List FFrac} {lam : ℝ} {i : ℕ} {z : ℤ}
+theorem indGt_eq_zero_imp {f : ℕ ≃ ℤ} {bps : List FFrac} {lam : ℝ} {i : ℕ} {z : ℤ}
     (hi0 : i ≠ 0) (hit : ¬ bps.length - 1 ≤ i) (h : indGt f bps lam i z = 0) :
     xZ f z ≤ lam * (bpAt bps i).toReal := by
   unfold indGt at h
@@ -1043,21 +1047,21 @@ private theorem indGt_eq_zero_imp {f : ℕ ≃ ℤ} {bps : List FFrac} {lam : �
   · norm_num at h
   · push Not at hlt; simpa [scaledBp, hi0, hit] using hlt
 
-private theorem natAbs_add_mul_ge (r L : ℕ) (hr : r < L) (b u : ℤ) :
+theorem natAbs_add_mul_ge (r L : ℕ) (hr : r < L) (b u : ℤ) :
     (b.natAbs : ℝ) * (u.natAbs : ℝ) - (L : ℝ) ≤ (((r : ℤ) + b * u).natAbs : ℝ) := by
   have h1 : (b * u).natAbs = b.natAbs * u.natAbs := Int.natAbs_mul b u
   have h2 : b.natAbs * u.natAbs ≤ ((r : ℤ) + b * u).natAbs + L := by omega
   have h3 : ((b.natAbs * u.natAbs : ℕ) : ℝ) ≤ ((((r : ℤ) + b * u).natAbs + L : ℕ) : ℝ) := by exact_mod_cast h2
   push_cast at h3; linarith
 
-private theorem natAbs_add_mul_le (r L : ℕ) (hr : r < L) (a u : ℤ) :
+theorem natAbs_add_mul_le (r L : ℕ) (hr : r < L) (a u : ℤ) :
     (((r : ℤ) + a * u).natAbs : ℝ) ≤ (a.natAbs : ℝ) * (u.natAbs : ℝ) + (L : ℝ) := by
   have h1 : (a * u).natAbs = a.natAbs * u.natAbs := Int.natAbs_mul a u
   have h2 : ((r : ℤ) + a * u).natAbs ≤ a.natAbs * u.natAbs + L := by omega
   have h3 : (((r : ℤ) + a * u).natAbs : ℝ) ≤ ((a.natAbs * u.natAbs + L : ℕ) : ℝ) := by exact_mod_cast h2
   push_cast at h3; linarith
 
-private theorem exists_cutoff_pRad_lt_top (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem exists_cutoff_pRad_lt_top (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (L : ℕ) (a b : ℤ) (hb : b ≠ 0) (j : ℕ) (hj_pos : 0 < j) (hj_lt : j < bps.length - 1)
     (hle_B : (a.natAbs : ℝ) ≤ (b.natAbs : ℝ) * (bpAt bps j).toReal) :
@@ -1116,7 +1120,7 @@ private theorem exists_cutoff_pRad_lt_top (f : ℕ ≃ ℤ) {bps : List FFrac} (
   have hfin : (pRad f ((r : ℤ) + a * u) : ℝ) < (pRad f ((r : ℤ) + b * u) : ℝ) := by linarith
   exact_mod_cast hfin
 
-private theorem exists_cutoff_pRad_lt_mid (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem exists_cutoff_pRad_lt_mid (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam ρ : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
     (L : ℕ) (a b : ℤ) (ha : a ≠ 0) (hb : b ≠ 0) (i j : ℕ)
     (hi_pos : 0 < i) (hi_lt : i < bps.length - 1) (hj_pos : 0 < j) (hj_lt : j < bps.length - 1)
@@ -1245,7 +1249,7 @@ private theorem exists_cutoff_pRad_lt_mid (f : ℕ ≃ ℤ) {bps : List FFrac} (
   exact_mod_cast hxa_lt_xb
 
 /-- Strict `pRad` ordering lemma outside the bad band (handles `a = 0`, `i = B`, and `0 < i < B`). -/
-private theorem exists_cutoff_pRad_lt (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem exists_cutoff_pRad_lt (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam ρ : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
     (L : ℕ) (a b : ℤ) (hb : b ≠ 0) (i j : ℕ) (hi : i ≤ bps.length - 1) (hj : j ≤ bps.length - 1)
     (hle : a ≠ 0 → (a.natAbs : ℝ) * (bpAt bps i).toReal ≤ (b.natAbs : ℝ) * (bpAt bps j).toReal) :
@@ -1471,16 +1475,16 @@ noncomputable def eval2DTerms (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ)
   (ts.map fun (ul, vl, hi, ti, w, _) =>
     (w : ℝ) * indGt f bps lam hi (r + ul * u) * indGt f bps lam ti (r + vl * u)).sum
 
-private theorem eval1DTerms_append (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (a b : List (ℤ × ℕ × ℤ)) (r u : ℤ) :
+theorem eval1DTerms_append (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ) (a b : List (ℤ × ℕ × ℤ)) (r u : ℤ) :
     eval1DTerms f bps lam (a ++ b) r u = eval1DTerms f bps lam a r u + eval1DTerms f bps lam b r u := by
   simp [eval1DTerms, List.map_append, List.sum_append]
 
-private theorem eval2DTerms_append (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ)
+theorem eval2DTerms_append (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ)
     (a b : List (ℤ × ℤ × ℕ × ℕ × ℤ × (ℕ × Bool))) (r u : ℤ) :
     eval2DTerms f bps lam (a ++ b) r u = eval2DTerms f bps lam a r u + eval2DTerms f bps lam b r u := by
   simp [eval2DTerms, List.map_append, List.sum_append]
 
-private theorem checkStepLe_toReal {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem checkStepLe_toReal {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {a b : ℤ} {i j : ℕ} (hi : i ≤ bps.length - 1) (hj : j ≤ bps.length - 1)
     (h : checkStepLe bps a b i j = true) :
     (a.natAbs : ℝ) * (bpAt bps i).toReal ≤ (b.natAbs : ℝ) * (bpAt bps j).toReal := by
@@ -1501,7 +1505,7 @@ private theorem checkStepLe_toReal {bps : List FFrac} (hbps : checkBpsStrict bps
       (b.natAbs : ℝ) * ((bpAt bps j).num : ℝ) * ((bpAt bps i).den : ℝ) := by field_simp
   exact le_of_mul_le_mul_right (by linarith) (mul_pos hdi hdj)
 
-private theorem indGt_max_eq_mul {f : ℕ ≃ ℤ} {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem indGt_max_eq_mul {f : ℕ ≃ ℤ} {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     {i j : ℕ} (hi : i ≤ bps.length - 1) (hj : j ≤ bps.length - 1) (z : ℤ) :
     indGt f bps lam (max i j) z = indGt f bps lam i z * indGt f bps lam j z := by
@@ -1525,7 +1529,7 @@ private theorem indGt_max_eq_mul {f : ℕ ≃ ℤ} {bps : List FFrac} (hbps : ch
     · rw [hi1, hj1]; ring
 
 /-- Exact pointwise identity for `emitPair`. -/
-private theorem emitPair_sound (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem emitPair_sound (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (u v : ℤ) (hi ti : ℕ) (w : ℤ) (ref : ℕ × Bool) (r t : ℤ) :
     let B := bps.length - 1
@@ -1554,7 +1558,7 @@ private theorem emitPair_sound (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : chec
   · simp [eval1DTerms, eval2DTerms]
 
 /-- Exact pointwise identity for `emitCond`. -/
-private theorem emitCond_sound (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem emitCond_sound (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (M : ℕ) (lab : ℤ) (loi hi ti : ℕ) (w : ℤ) (ref : ℕ × Bool) (r t : ℤ) :
     let B := bps.length - 1
@@ -1575,7 +1579,7 @@ private theorem emitCond_sound (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : chec
     push_cast at h2
     linarith
 
-private theorem concatTerms_eval (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ)
+theorem concatTerms_eval (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ)
     (xs : List (List (ℤ × ℕ × ℤ) × List (ℤ × ℤ × ℕ × ℕ × ℤ × (ℕ × Bool)))) (r t : ℤ) :
     eval1DTerms f bps lam (concatTerms xs).1 r t + eval2DTerms f bps lam (concatTerms xs).2 r t =
       (xs.map fun p => eval1DTerms f bps lam p.1 r t + eval2DTerms f bps lam p.2 r t).sum := by
@@ -1587,7 +1591,7 @@ private theorem concatTerms_eval (f : ℕ ≃ ℤ) (bps : List FFrac) (lam : ℝ
     linarith
 
 /-- Pointwise telescoping sum of contiguous `Glue` bins equals `1`. -/
-private theorem glueBins_telescoping (f : ℕ ≃ ℤ) {bps : List FFrac}
+theorem glueBins_telescoping (f : ℕ ≃ ℤ) {bps : List FFrac}
     (hbps : checkBpsStrict bps = true) {lam : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (z : ℤ) :
@@ -1633,7 +1637,7 @@ def conY : MSCon → ℕ
   | .fork6 _ _ _ _ _ _ _ _ _ _ _ _ _ y _ _ _ _ _ _ => y
   | .glue _ _ _ _ _ _ _ y _ _ _ => y
 
-private theorem con_pointwise_bound_glue (f : ℕ ≃ ℤ)
+theorem con_pointwise_bound_glue (f : ℕ ≃ ℤ)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam ρ : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
@@ -1746,7 +1750,7 @@ private theorem con_pointwise_bound_glue (f : ℕ ≃ ℤ)
   simp only [Nat.cast_zero]
   linarith
 
-private theorem con_pointwise_bound_f3a (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem con_pointwise_bound_f3a (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam ρ : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
@@ -1869,7 +1873,7 @@ private theorem con_pointwise_bound_f3a (f : ℕ ≃ ℤ) (hfree : ¬ HasMonoton
     have h2 := mul_le_mul_of_nonneg_left hge1 hy0
     push_cast; linarith
 
-private theorem con_pointwise_bound_ap4 (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem con_pointwise_bound_ap4 (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam ρ : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
@@ -2095,7 +2099,7 @@ private theorem con_pointwise_bound_ap4 (f : ℕ ≃ ℤ) (hfree : ¬ HasMonoton
       have h2 := mul_le_mul_of_nonneg_left hge1 hy0
       linarith
 
-private theorem con_pointwise_bound_fork6 (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem con_pointwise_bound_fork6 (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam ρ : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
@@ -2335,7 +2339,7 @@ private theorem con_pointwise_bound_fork6 (f : ℕ ≃ ℤ) (hfree : ¬ HasMonot
       have h2 := mul_le_mul_of_nonneg_left hge1 hy0
       linarith
 
-private theorem con_pointwise_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem con_pointwise_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {rats : List MGRat} {lam ρ : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
@@ -2371,7 +2375,7 @@ def BMap.get : ℕ → ℕ → BMap → ℤ
   | d + 1, k, .node l r =>
       if k % 2 == 0 then BMap.get d (k / 2) l else BMap.get d (k / 2) r
 
-private theorem sum_range_two_mul (M : ℕ) (g : ℕ → ℝ) :
+theorem sum_range_two_mul (M : ℕ) (g : ℕ → ℝ) :
     ∑ k ∈ Finset.range (2 * M), g k = ∑ n ∈ Finset.range M, (g (2 * n) + g (2 * n + 1)) := by
   induction M with
   | zero => simp
@@ -2380,7 +2384,7 @@ private theorem sum_range_two_mul (M : ℕ) (g : ℕ → ℝ) :
     rw [h2, Finset.sum_range_succ, Finset.sum_range_succ, ih, Finset.sum_range_succ]
     ring
 
-private theorem BMap.eval_eq_sum_get (d : ℕ) (f : ℕ → ℝ) :
+theorem BMap.eval_eq_sum_get (d : ℕ) (f : ℕ → ℝ) :
     ∀ (m : BMap), BMap.eval d f m = ∑ k ∈ Finset.range (2 ^ d), (BMap.get d k m : ℝ) * f k := by
   induction d generalizing f with
   | zero =>
@@ -2403,7 +2407,7 @@ private theorem BMap.eval_eq_sum_get (d : ℕ) (f : ℕ → ℝ) :
       have hdo : (2 * n + 1) / 2 = n := by omega
       simp [he, ho, hde, hdo]
 
-private theorem Zbox_card_le (T : ℕ) : ((Zbox T).card : ℝ) ≤ 2 * (T : ℝ) := by
+theorem Zbox_card_le (T : ℕ) : ((Zbox T).card : ℝ) ≤ 2 * (T : ℝ) := by
   have hsub : Zbox T ⊆ (Finset.Icc (-(T : ℤ)) (T : ℤ)).erase 0 := by
     intro w hw
     simp only [Zbox, Finset.mem_filter, Finset.mem_Icc, Finset.mem_erase] at hw ⊢
@@ -2415,7 +2419,7 @@ private theorem Zbox_card_le (T : ℕ) : ((Zbox T).card : ℝ) ≤ 2 * (T : ℝ)
   have hnat : (Zbox T).card ≤ 2 * T := by omega
   exact_mod_cast hnat
 
-private theorem GridAvg_le_of_eventually (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j])
+theorem GridAvg_le_of_eventually (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j])
     (E L N T₀ : ℕ) (hE : 1 ≤ E) (hL : 1 ≤ L) (F G : ℤ → ℤ → ℝ) (M_bd : ℝ) (hM : 0 ≤ M_bd)
     (hev : ∀ r : ℕ, r < L → ∀ u : ℤ, T₀ < u.natAbs → F (r : ℤ) u ≤ G (r : ℤ) u)
     (hbd : ∀ r : ℕ, r < L → ∀ u : ℤ, F (r : ℤ) u - G (r : ℤ) u ≤ M_bd) :
@@ -2505,7 +2509,7 @@ def conCE (B : ℕ) (c : MSCon) : ℝ :=
 def conCBad (c : MSCon) : ℝ :=
   (8 * (conY c : ℝ)) * (((conLabels c).filter (· != 0)).length : ℝ)
 
-private theorem emitPair_labels_ok (B : ℕ) (u v : ℤ) (hi ti : ℕ) (w : ℤ) (ref : ℕ × Bool) :
+theorem emitPair_labels_ok (B : ℕ) (u v : ℤ) (hi ti : ℕ) (w : ℤ) (ref : ℕ × Bool) :
     let p := emitPair B u v hi ti w ref
     (∀ t ∈ p.1, (t.1 = u ∨ t.1 = v) ∧ t.2.1 < B) ∧
     (∀ t ∈ p.2, t.1 = u ∧ t.2.1 = v ∧ t.2.2.1 < B ∧ t.2.2.2.1 < B) := by
@@ -2522,7 +2526,7 @@ private theorem emitPair_labels_ok (B : ℕ) (u v : ℤ) (hi ti : ℕ) (w : ℤ)
     simp only [List.not_mem_nil, false_implies, forall_const, List.mem_singleton, true_and]
     intro t ht; subst ht; exact ⟨rfl, rfl, by dsimp; omega, by dsimp; omega⟩
 
-private theorem emitCond_labels_ok (B M : ℕ) (lab : ℤ) (loi hi ti : ℕ) (w : ℤ) (ref : ℕ × Bool) :
+theorem emitCond_labels_ok (B M : ℕ) (lab : ℤ) (loi hi ti : ℕ) (w : ℤ) (ref : ℕ × Bool) :
     let p := emitCond B M lab loi hi ti w ref
     (∀ t ∈ p.1, (t.1 = (M : ℤ) ∨ t.1 = lab) ∧ t.2.1 < B) ∧
     (∀ t ∈ p.2, t.1 = (M : ℤ) ∧ t.2.1 = lab ∧ t.2.2.1 < B ∧ t.2.2.2.1 < B) := by
@@ -2539,7 +2543,7 @@ private theorem emitCond_labels_ok (B M : ℕ) (lab : ℤ) (loi hi ti : ℕ) (w 
       · exact h1.2 t h
       · exact h2.2 t h
 
-private theorem conTerms_labels_ok {bps : List FFrac} {rats : List MGRat} {c : MSCon}
+theorem conTerms_labels_ok {bps : List FFrac} {rats : List MGRat} {c : MSCon}
     (hc : checkCon bps rats c = true) :
     let B := bps.length - 1
     let ct := conTerms B c
@@ -2700,7 +2704,7 @@ private theorem conTerms_labels_ok {bps : List FFrac} {rats : List MGRat} {c : M
         · exact hpart_cond M b lo hi 0 (-(y : ℤ)) rmb S (by simp [S]) (by simp [S]) hMne hb0
         · exact hpart_cond M b lo hi qi (y : ℤ) rmb S (by simp [S]) (by simp [S]) hMne hb0
 
-private theorem GridAvg_list_sum (ms : List ℕ) (E L N : ℕ) {α : Type*}
+theorem GridAvg_list_sum (ms : List ℕ) (E L N : ℕ) {α : Type*}
     (xs : List α) (g : α → ℤ → ℤ → ℝ) :
     GridAvg ms E L N (fun r u => (xs.map fun a => g a r u).sum) =
       (xs.map fun a => GridAvg ms E L N (g a)).sum := by
@@ -2712,7 +2716,7 @@ private theorem GridAvg_list_sum (ms : List ℕ) (E L N : ℕ) {α : Type*}
     simp only [List.map_cons, List.sum_cons]
     rw [GridAvg_add, ih]
 
-private theorem con_gridAvg_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem con_gridAvg_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {rats : List MGRat} {lam ρ : ℝ} (hlam1 : 1 < lam)
     (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1) (hρ : 0 < ρ)
@@ -3195,7 +3199,7 @@ def check1DSweep (D VNum : ℕ) (bps : List FFrac) (m1d : BMap) (pen : ℕ) : Bo
   | _ :: rest => check1DSweepAux D VNum m1d 1 (BMap.get 8 0 m1d - (pen : ℤ)) rest
   | [] => false
 
-private theorem exists_last_true : ∀ (n : ℕ) (P : ℕ → Prop),
+theorem exists_last_true : ∀ (n : ℕ) (P : ℕ → Prop),
     0 < n → P 0 → (∀ i j, i ≤ j → j < n → P j → P i) →
     ∃ ix < n, ∀ p < n, P p ↔ p ≤ ix := by
   intro n
@@ -3216,7 +3220,7 @@ private theorem exists_last_true : ∀ (n : ℕ) (P : ℕ → Prop),
         · subst hpm; simp only [hPm, false_iff]; omega
         · exact hiff p (by omega)
 
-private theorem checkAxesAux_props (B : ℕ) : ∀ (prev : ℕ) (l : List ℕ),
+theorem checkAxesAux_props (B : ℕ) : ∀ (prev : ℕ) (l : List ℕ),
     prev ≤ B → checkAxesAux B prev l = true →
     ((prev :: l).getD l.length 0 = B) ∧
     (∀ i j, i < j → j ≤ l.length → (prev :: l).getD i 0 < (prev :: l).getD j 0) := by
@@ -3250,7 +3254,7 @@ private theorem checkAxesAux_props (B : ℕ) : ∀ (prev : ℕ) (l : List ℕ),
         simp only [List.getD_cons_succ]
         exact hmono i' j' (by omega) (by simp at hj; omega)
 
-private theorem checkAxes_props {B : ℕ} {xs : List ℕ} (h : checkAxes B xs = true) :
+theorem checkAxes_props {B : ℕ} {xs : List ℕ} (h : checkAxes B xs = true) :
     2 ≤ xs.length ∧ xs.getD 0 0 = 0 ∧ xs.getD (xs.length - 1) 0 = B ∧
     (∀ i j, i < j → j < xs.length → xs.getD i 0 < xs.getD j 0) ∧
     (∀ i, i < xs.length - 1 → xs.getD i 0 < B) := by
@@ -3293,7 +3297,7 @@ private theorem checkAxes_props {B : ℕ} {xs : List ℕ} (h : checkAxes B xs = 
         have := hstrict i ((0 :: x :: rest).length - 1) hi (by simp)
         omega
 
-private theorem diff1DTerms_zero : ∀ (xs : List ℕ) (potA : List ℤ) (g : ℕ → ℝ),
+theorem diff1DTerms_zero : ∀ (xs : List ℕ) (potA : List ℤ) (g : ℕ → ℝ),
     xs.length = potA.length + 1 →
     (∀ p, 1 ≤ p → p < potA.length → g (xs.getD p 0) = 0) →
     ((diff1DTerms xs potA).map fun (idx, w) => (w : ℝ) * g idx).sum = 0 := by
@@ -3319,7 +3323,7 @@ private theorem diff1DTerms_zero : ∀ (xs : List ℕ) (potA : List ℤ) (g : �
             simpa [List.getD_cons_succ] using hzero (p + 1) (by omega) (by simp at hp2 ⊢; omega)
           rw [h1, hrest_z]; ring
 
-private theorem diff1DTerms_eval : ∀ (potA : List ℤ) (xs : List ℕ) (g : ℕ → ℝ) (ix : ℕ),
+theorem diff1DTerms_eval : ∀ (potA : List ℤ) (xs : List ℕ) (g : ℕ → ℝ) (ix : ℕ),
     xs.length = potA.length + 1 → ix < potA.length →
     (∀ p < potA.length, g (xs.getD p 0) = if p ≤ ix then 1 else 0) →
     (potA.headD 0 : ℝ) + ((diff1DTerms xs potA).map fun (idx, w) => (w : ℝ) * g idx).sum =
@@ -3362,7 +3366,7 @@ private theorem diff1DTerms_eval : ∀ (potA : List ℤ) (xs : List ℕ) (g : �
             simp only [List.headD_cons] at hrec
             rw [hg1]; push_cast; linarith
 
-private theorem diff1DTerms_idx_lt : ∀ (B : ℕ) (xs : List ℕ) (potA : List ℤ),
+theorem diff1DTerms_idx_lt : ∀ (B : ℕ) (xs : List ℕ) (potA : List ℤ),
     xs.length = potA.length + 1 →
     (∀ i < xs.length - 1, xs.getD i 0 < B) →
     ∀ t ∈ diff1DTerms xs potA, t.1 < B := by
@@ -3387,13 +3391,13 @@ private theorem diff1DTerms_idx_lt : ∀ (B : ℕ) (xs : List ℕ) (potA : List 
               (fun i hi => by simpa [List.getD_cons_succ] using hlt (i + 1) (by simp at hi ⊢; omega))
               t hmem
 
-private def sumW (ws : List (ℕ × ℕ × ℤ)) : ℤ :=
+def sumW (ws : List (ℕ × ℕ × ℤ)) : ℤ :=
   (ws.map fun (_, _, w) => w).sum
 
-private theorem sumW_append (a b : List (ℕ × ℕ × ℤ)) : sumW (a ++ b) = sumW a + sumW b := by
+theorem sumW_append (a b : List (ℕ × ℕ × ℤ)) : sumW (a ++ b) = sumW a + sumW b := by
   simp [sumW, List.map_append, List.sum_append]
 
-private theorem consumeW_spec (ix iy : ℕ) : ∀ (acc : ℤ) (ws : List (ℕ × ℕ × ℤ)),
+theorem consumeW_spec (ix iy : ℕ) : ∀ (acc : ℤ) (ws : List (ℕ × ℕ × ℤ)),
     let res := consumeW ix iy acc ws
     ∃ eaten, ws = eaten ++ res.2 ∧ (∀ e ∈ eaten, e.1 = ix ∧ e.2.1 = iy) ∧ res.1 = acc + sumW eaten := by
   intro acc ws
@@ -3410,7 +3414,7 @@ private theorem consumeW_spec (ix iy : ℕ) : ∀ (acc : ℤ) (ws : List (ℕ ×
       · simp only [sumW, List.map_cons, List.sum_cons] at hacc ⊢; linarith
     · exact ⟨[], by simp [sumW]⟩
 
-private theorem checkPotRow_spec (ix : ℕ) (aVal : ℤ) :
+theorem checkPotRow_spec (ix : ℕ) (aVal : ℤ) :
     ∀ (potB colSum : List ℤ) (iy : ℕ) (rowRun : ℤ) (ws : List (ℕ × ℕ × ℤ)) (colSum' : List ℤ) (ws' : List (ℕ × ℕ × ℤ)),
     colSum.length = potB.length →
     checkPotRow ix aVal iy rowRun ws potB colSum = some (colSum', ws') →
@@ -3482,7 +3486,7 @@ private theorem checkPotRow_spec (ix : ℕ) (aVal : ℤ) :
               simp only [List.getD_cons_succ, List.filter_append, hf0, hfeq, sumW_append]
               refine ⟨by linarith, hle'⟩
 
-private theorem checkPotRows_spec (potB : List ℤ) :
+theorem checkPotRows_spec (potB : List ℤ) :
     ∀ (potA : List ℤ) (ix : ℕ) (colSum : List ℤ) (ws : List (ℕ × ℕ × ℤ)),
     colSum.length = potB.length →
     checkPotRows potB ix colSum ws potA = true →
@@ -3542,7 +3546,7 @@ private theorem checkPotRows_spec (potB : List ℤ) :
           simp only [List.getD_cons_succ, hf_e, hf_w]
           linarith
 
-private theorem checkRatPot_weights_ok {B : ℕ} {p : RatPot} (hp : checkRatPot B p = true) :
+theorem checkRatPot_weights_ok {B : ℕ} {p : RatPot} (hp : checkRatPot B p = true) :
     (∀ e ∈ p.weights, e.1 < p.xs.length - 1 ∧ e.2.1 < p.ys.length - 1 ∧
       p.xs.getD e.1 0 < B ∧ p.ys.getD e.2.1 0 < B) ∧
     (∀ t ∈ pot1DTerms p, t.1 < B) := by
@@ -3564,7 +3568,7 @@ private theorem checkRatPot_weights_ok {B : ℕ} {p : RatPot} (hp : checkRatPot 
     · exact diff1DTerms_idx_lt B p.xs p.potA (by omega) hxs_lt t hA
     · exact diff1DTerms_idx_lt B p.ys p.potB (by omega) hys_lt t hB
 
-private theorem checkRatPot_pointwise (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem checkRatPot_pointwise (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (p : RatPot) (hp : checkRatPot (bps.length - 1) p = true) (z1 z2 : ℤ) :
     (((pot1DTerms p).headD (0, 0)).2 : ℝ) +
@@ -3656,7 +3660,7 @@ private theorem checkRatPot_pointwise (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps
   simp only [pot1DTerms, List.headD_cons, Int.cast_add]
   linarith
 
-private theorem checkRatPot_gridAvg (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem checkRatPot_gridAvg (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     {rats : List MGRat} (hrats : checkRats rats = true)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (ms : List ℕ) (hms : ∀ j : Fin ms.length, 0 < ms[j])
@@ -3760,9 +3764,9 @@ private theorem checkRatPot_gridAvg (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps :
     rw [hpot_split]; rw [hlhs_eq, hrhs_eq] at hmono
     dsimp only [C_p]; linarith
 
-private theorem QMap.wf_empty (d : ℕ) : QMap.wf d .empty := by cases d <;> trivial
+theorem QMap.wf_empty (d : ℕ) : QMap.wf d .empty := by cases d <;> trivial
 
-private theorem QMap.wf_add (d k : ℕ) (v : ℤ) : ∀ (m : QMap), m.wf d → (QMap.add d k v m).wf d := by
+theorem QMap.wf_add (d k : ℕ) (v : ℤ) : ∀ (m : QMap), m.wf d → (QMap.add d k v m).wf d := by
   induction d generalizing k with
   | zero => intro m _; cases m <;> simp [QMap.add, QMap.wf]
   | succ d ih =>
@@ -3778,7 +3782,7 @@ private theorem QMap.wf_add (d k : ℕ) (v : ℤ) : ∀ (m : QMap), m.wf d → (
         simp [QMap.add, h, QMap.wf, hm.1, hm.2.1, hm.2.2.1, hm.2.2.2,
           ih (k / 4) c0 hm.1, ih (k / 4) c1 hm.2.1, ih (k / 4) c2 hm.2.2.1, ih (k / 4) c3 hm.2.2.2]
 
-private theorem QMap.wf_merge : ∀ (d : ℕ) (m1 m2 : QMap), m1.wf d → m2.wf d → (m1.merge m2).wf d := by
+theorem QMap.wf_merge : ∀ (d : ℕ) (m1 m2 : QMap), m1.wf d → m2.wf d → (m1.merge m2).wf d := by
   intro d; induction d with
   | zero => intro m1 m2 h1 h2; cases m1 <;> cases m2 <;> simp [QMap.merge, QMap.wf] at h1 h2 ⊢
   | succ d ih =>
@@ -3794,7 +3798,7 @@ private theorem QMap.wf_merge : ∀ (d : ℕ) (m1 m2 : QMap), m1.wf d → m2.wf 
         exact ⟨ih a0 b0 h1.1 h2.1, ih a1 b1 h1.2.1 h2.2.1,
                ih a2 b2 h1.2.2.1 h2.2.2.1, ih a3 b3 h1.2.2.2 h2.2.2.2⟩
 
-private theorem QMap.eval_allZero (d : ℕ) (f : ℕ → ℝ) :
+theorem QMap.eval_allZero (d : ℕ) (f : ℕ → ℝ) :
     ∀ (m : QMap), m.allZero = true → QMap.eval d f m = 0 := by
   induction d generalizing f with
   | zero =>
@@ -3811,7 +3815,7 @@ private theorem QMap.eval_allZero (d : ℕ) (f : ℕ → ℝ) :
       simp [QMap.eval, ih (fun n => f (4 * n)) c0 hz.1.1.1, ih (fun n => f (4 * n + 1)) c1 hz.1.1.2,
             ih (fun n => f (4 * n + 2)) c2 hz.1.2, ih (fun n => f (4 * n + 3)) c3 hz.2]
 
-private theorem QMap.eval_merge : ∀ (d : ℕ) (f : ℕ → ℝ) (m1 m2 : QMap),
+theorem QMap.eval_merge : ∀ (d : ℕ) (f : ℕ → ℝ) (m1 m2 : QMap),
     m1.wf d → m2.wf d → QMap.eval d f (m1.merge m2) = QMap.eval d f m1 + QMap.eval d f m2 := by
   intro d; induction d with
   | zero =>
@@ -3832,7 +3836,7 @@ private theorem QMap.eval_merge : ∀ (d : ℕ) (f : ℕ → ℝ) (m1 m2 : QMap)
             ih (fun n => f (4 * n + 2)) a2 b2 h1.2.2.1 h2.2.2.1, ih (fun n => f (4 * n + 3)) a3 b3 h1.2.2.2 h2.2.2.2]
         ring
 
-private theorem QMap.eval_add (d k : ℕ) (v : ℤ) (f : ℕ → ℝ) (hk : k < 4 ^ d) :
+theorem QMap.eval_add (d k : ℕ) (v : ℤ) (f : ℕ → ℝ) (hk : k < 4 ^ d) :
     ∀ (m : QMap), m.wf d → QMap.eval d f (QMap.add d k v m) = QMap.eval d f m + (v : ℝ) * f k := by
   induction d generalizing k f with
   | zero =>
@@ -3875,9 +3879,9 @@ private theorem QMap.eval_add (d k : ℕ) (v : ℤ) (f : ℕ → ℝ) (hk : k < 
         simp only [QMap.add, h, QMap.eval]
         rw [ih (k / 4) (fun n => f (4 * n + 3)) hkd c3 hm.2.2.2, heq]; ring
 
-private theorem BMap2D.wf_empty (d : ℕ) : BMap2D.wf d .empty := by cases d <;> trivial
+theorem BMap2D.wf_empty (d : ℕ) : BMap2D.wf d .empty := by cases d <;> trivial
 
-private theorem BMap2D.wf_add (d h t : ℕ) (v : ℤ) :
+theorem BMap2D.wf_add (d h t : ℕ) (v : ℤ) :
     ∀ (m : BMap2D), m.wf d → (BMap2D.add d h t v m).wf d := by
   induction d generalizing h with
   | zero =>
@@ -3898,7 +3902,7 @@ private theorem BMap2D.wf_add (d h t : ℕ) (v : ℤ) :
         simp [BMap2D.add, hr, BMap2D.wf, hm.1, hm.2.1, hm.2.2.1, hm.2.2.2,
           ih (h / 4) c0 hm.1, ih (h / 4) c1 hm.2.1, ih (h / 4) c2 hm.2.2.1, ih (h / 4) c3 hm.2.2.2]
 
-private theorem BMap2D.wf_merge : ∀ (d : ℕ) (m1 m2 : BMap2D),
+theorem BMap2D.wf_merge : ∀ (d : ℕ) (m1 m2 : BMap2D),
     m1.wf d → m2.wf d → (m1.merge m2).wf d := by
   intro d; induction d with
   | zero =>
@@ -3924,7 +3928,7 @@ private theorem BMap2D.wf_merge : ∀ (d : ℕ) (m1 m2 : BMap2D),
         exact ⟨ih a0 b0 h1.1 h2.1, ih a1 b1 h1.2.1 h2.2.1,
                ih a2 b2 h1.2.2.1 h2.2.2.1, ih a3 b3 h1.2.2.2 h2.2.2.2⟩
 
-private theorem BMap2D.eval_allZero (d : ℕ) (g : ℕ → ℕ → ℝ) :
+theorem BMap2D.eval_allZero (d : ℕ) (g : ℕ → ℕ → ℝ) :
     ∀ (m : BMap2D), m.allZero = true → BMap2D.eval d g m = 0 := by
   induction d generalizing g with
   | zero =>
@@ -3941,7 +3945,7 @@ private theorem BMap2D.eval_allZero (d : ℕ) (g : ℕ → ℕ → ℝ) :
       simp [BMap2D.eval, ih (fun h => g (4 * h)) c0 hz.1.1.1, ih (fun h => g (4 * h + 1)) c1 hz.1.1.2,
             ih (fun h => g (4 * h + 2)) c2 hz.1.2, ih (fun h => g (4 * h + 3)) c3 hz.2]
 
-private theorem BMap2D.eval_merge : ∀ (d : ℕ) (g : ℕ → ℕ → ℝ) (m1 m2 : BMap2D),
+theorem BMap2D.eval_merge : ∀ (d : ℕ) (g : ℕ → ℕ → ℝ) (m1 m2 : BMap2D),
     m1.wf d → m2.wf d → BMap2D.eval d g (m1.merge m2) = BMap2D.eval d g m1 + BMap2D.eval d g m2 := by
   intro d; induction d with
   | zero =>
@@ -3969,7 +3973,7 @@ private theorem BMap2D.eval_merge : ∀ (d : ℕ) (g : ℕ → ℕ → ℝ) (m1 
             ih (fun h => g (4 * h + 2)) a2 b2 h1.2.2.1 h2.2.2.1, ih (fun h => g (4 * h + 3)) a3 b3 h1.2.2.2 h2.2.2.2]
         ring
 
-private theorem BMap2D.eval_add (d h t : ℕ) (v : ℤ) (g : ℕ → ℕ → ℝ)
+theorem BMap2D.eval_add (d h t : ℕ) (v : ℤ) (g : ℕ → ℕ → ℝ)
     (hh : h < 4 ^ d) (ht : t < 256) :
     ∀ (m : BMap2D), m.wf d → BMap2D.eval d g (BMap2D.add d h t v m) = BMap2D.eval d g m + (v : ℝ) * g h t := by
   induction d generalizing h g with
@@ -4020,7 +4024,7 @@ private theorem BMap2D.eval_add (d h t : ℕ) (v : ℤ) (g : ℕ → ℕ → ℝ
         simp only [BMap2D.add, hr, BMap2D.eval]
         rw [ih (h / 4) (fun x => g (4 * x + 3)) hhd c3 hm.2.2.2, heq]; ring
 
-private theorem BMap2D.mergePairwise_spec (g : ℕ → ℕ → ℝ) :
+theorem BMap2D.mergePairwise_spec (g : ℕ → ℕ → ℝ) :
     ∀ (ms : List BMap2D), (∀ m ∈ ms, m.wf 4) →
     (∀ m ∈ BMap2D.mergePairwise ms, m.wf 4) ∧
     ((BMap2D.mergePairwise ms).map (BMap2D.eval 4 g)).sum = (ms.map (BMap2D.eval 4 g)).sum := by
@@ -4040,7 +4044,7 @@ private theorem BMap2D.mergePairwise_spec (g : ℕ → ℕ → ℝ) :
     · simp only [BMap2D.mergePairwise, List.map_cons, List.sum_cons]
       rw [BMap2D.eval_merge 4 g a b ha hb, hev_r]; ring
 
-private theorem BMap2D.mergeTree_spec (g : ℕ → ℕ → ℝ) :
+theorem BMap2D.mergeTree_spec (g : ℕ → ℕ → ℝ) :
     ∀ (fuel : ℕ) (ms : List BMap2D), (∀ m ∈ ms, m.wf 4) →
     (BMap2D.mergeTree fuel ms).wf 4 ∧
     BMap2D.eval 4 g (BMap2D.mergeTree fuel ms) = (ms.map (BMap2D.eval 4 g)).sum := by
@@ -4074,7 +4078,7 @@ private theorem BMap2D.mergeTree_spec (g : ℕ → ℕ → ℝ) :
         obtain ⟨hw_t, he_t⟩ := ih (BMap2D.mergePairwise (a :: b :: rest')) hw_p
         exact ⟨hw_t, by simp only [BMap2D.mergeTree]; linarith⟩
 
-private theorem splitAcc_props {α : Type} (f : α → ℝ) :
+theorem splitAcc_props {α : Type} (f : α → ℝ) :
     ∀ (xs l r : List α),
     (∀ x ∈ (splitAcc xs l r).1, x ∈ xs ∨ x ∈ l ∨ x ∈ r) ∧
     (∀ x ∈ (splitAcc xs l r).2, x ∈ xs ∨ x ∈ l ∨ x ∈ r) ∧
@@ -4114,7 +4118,7 @@ private theorem splitAcc_props {α : Type} (f : α → ℝ) :
         · exact Or.inr (Or.inr hr)
     · simp only [splitAcc, List.map_cons, List.sum_cons] at hs ⊢; linarith
 
-private theorem BMap2D.ofBal_spec (g : ℕ → ℕ → ℝ) :
+theorem BMap2D.ofBal_spec (g : ℕ → ℕ → ℝ) :
     ∀ (fuel : ℕ) (xs : List (ℕ × ℕ × ℤ)),
     (∀ p ∈ xs, p.1 < 256 ∧ p.2.1 < 256) →
     (BMap2D.ofBal fuel xs).wf 4 ∧
@@ -4185,7 +4189,7 @@ private theorem BMap2D.ofBal_spec (g : ℕ → ℕ → ℝ) :
         simp only [List.map_nil, List.sum_nil, add_zero] at hsum
         exact hsum
 
-private theorem BMap.wf_merge : ∀ (d : ℕ) (m1 m2 : BMap), m1.wf d → m2.wf d → (m1.merge m2).wf d := by
+theorem BMap.wf_merge : ∀ (d : ℕ) (m1 m2 : BMap), m1.wf d → m2.wf d → (m1.merge m2).wf d := by
   intro d; induction d with
   | zero =>
     intro m1 m2 h1 h2
@@ -4202,7 +4206,7 @@ private theorem BMap.wf_merge : ∀ (d : ℕ) (m1 m2 : BMap), m1.wf d → m2.wf 
       | node l2 r2 =>
         exact ⟨ih l1 l2 h1.1 h2.1, ih r1 r2 h1.2 h2.2⟩
 
-private theorem BMap.eval_merge : ∀ (d : ℕ) (f : ℕ → ℝ) (m1 m2 : BMap),
+theorem BMap.eval_merge : ∀ (d : ℕ) (f : ℕ → ℝ) (m1 m2 : BMap),
     m1.wf d → m2.wf d → BMap.eval d f (m1.merge m2) = BMap.eval d f m1 + BMap.eval d f m2 := by
   intro d; induction d with
   | zero =>
@@ -4222,7 +4226,7 @@ private theorem BMap.eval_merge : ∀ (d : ℕ) (f : ℕ → ℝ) (m1 m2 : BMap)
         rw [ih (fun n => f (2 * n)) l1 l2 h1.1 h2.1, ih (fun n => f (2 * n + 1)) r1 r2 h1.2 h2.2]
         ring
 
-private theorem BMap.mergePairwise_spec (d : ℕ) (f : ℕ → ℝ) :
+theorem BMap.mergePairwise_spec (d : ℕ) (f : ℕ → ℝ) :
     ∀ (ms : List BMap), (∀ m ∈ ms, m.wf d) →
     (∀ m ∈ BMap.mergePairwise ms, m.wf d) ∧
     ((BMap.mergePairwise ms).map (BMap.eval d f)).sum = (ms.map (BMap.eval d f)).sum := by
@@ -4243,7 +4247,7 @@ private theorem BMap.mergePairwise_spec (d : ℕ) (f : ℕ → ℝ) :
     · simp only [BMap.mergePairwise, List.map_cons, List.sum_cons]
       rw [BMap.eval_merge d f a b ha hb, hev_r]; ring
 
-private theorem BMap.mergeTree_spec (d : ℕ) (f : ℕ → ℝ) :
+theorem BMap.mergeTree_spec (d : ℕ) (f : ℕ → ℝ) :
     ∀ (fuel : ℕ) (ms : List BMap), (∀ m ∈ ms, m.wf d) →
     (BMap.mergeTree fuel ms).wf d ∧
     BMap.eval d f (BMap.mergeTree fuel ms) = (ms.map (BMap.eval d f)).sum := by
@@ -4277,7 +4281,7 @@ private theorem BMap.mergeTree_spec (d : ℕ) (f : ℕ → ℝ) :
         obtain ⟨hw_t, he_t⟩ := ih (BMap.mergePairwise (a :: b :: rest')) hw_p
         exact ⟨hw_t, by simp only [BMap.mergeTree]; linarith⟩
 
-private theorem splitAlt_props {α : Type} (g : α → ℝ) :
+theorem splitAlt_props {α : Type} (g : α → ℝ) :
     ∀ (xs : List α),
     (∀ x ∈ (splitAlt xs).1, x ∈ xs) ∧
     (∀ x ∈ (splitAlt xs).2, x ∈ xs) ∧
@@ -4295,7 +4299,7 @@ private theorem splitAlt_props {α : Type} (g : α → ℝ) :
       rcases hx with rfl | hx'; exact Or.inr (Or.inl rfl); exact Or.inr (Or.inr (h2 x hx'))
     · simp only [splitAlt, List.map_cons, List.sum_cons]; linarith
 
-private theorem BMap.ofList_spec (d : ℕ) (f : ℕ → ℝ) :
+theorem BMap.ofList_spec (d : ℕ) (f : ℕ → ℝ) :
     ∀ (fuel : ℕ) (xs : List (ℕ × ℤ)), (∀ t ∈ xs, t.1 < 2 ^ d) →
     (BMap.ofList d fuel xs).wf d ∧
     BMap.eval d f (BMap.ofList d fuel xs) = (xs.map fun (k, v) => (v : ℝ) * f k).sum := by
@@ -4340,7 +4344,7 @@ private theorem BMap.ofList_spec (d : ℕ) (f : ℕ → ℝ) :
         refine ⟨BMap.wf_merge d _ _ hw1 hw2, ?_⟩
         rw [BMap.eval_merge d f _ _ hw1 hw2, he1, he2, hsum]
 
-private theorem pairRatMap_sound {bps : List FFrac} {rats : List MGRat}
+theorem pairRatMap_sound {bps : List FFrac} {rats : List MGRat}
     {consChunks : List (List MSCon)} {pots : List RatPot}
     (hB : bps.length - 1 < 256) (hpots_len : pots.length = rats.length)
     (hcons : ∀ ch ∈ consChunks, ∀ c ∈ ch, checkCon bps rats c = true)
@@ -4528,7 +4532,7 @@ private theorem pairRatMap_sound {bps : List FFrac} {rats : List MGRat}
   rw [hL] at hsum_zip
   exact hsum_zip
 
-private theorem build1DMap_eval {bps : List FFrac} {rats : List MGRat}
+theorem build1DMap_eval {bps : List FFrac} {rats : List MGRat}
     {consChunks : List (List MSCon)} {pots : List RatPot}
     (hB : bps.length - 1 < 256)
     (hcons : ∀ ch ∈ consChunks, ∀ c ∈ ch, checkCon bps rats c = true)
@@ -4584,13 +4588,13 @@ private theorem build1DMap_eval {bps : List FFrac} {rats : List MGRat}
   unfold build1DMap
   rw [BMap.eval_merge 8 g _ _ hw1 hw2, he1', he2']
 
-private theorem totalPen_eq (B : ℕ) (consChunks : List (List MSCon)) :
+theorem totalPen_eq (B : ℕ) (consChunks : List (List MSCon)) :
     (totalPen B consChunks : ℝ) =
       (consChunks.map fun ch => (ch.map fun c => ((conTerms B c).2.2 : ℝ)).sum).sum := by
   unfold totalPen
   simp only [Nat.cast_list_sum, List.map_map, Function.comp_def]
 
-private theorem check1DSweepAux_props (D VNum : ℕ) (m1d : BMap) :
+theorem check1DSweepAux_props (D VNum : ℕ) (m1d : BMap) :
     ∀ (rest : List FFrac) (idx : ℕ) (tot : ℤ),
     check1DSweepAux D VNum m1d idx tot rest = true →
     ∀ j < rest.length,
@@ -4616,7 +4620,7 @@ private theorem check1DSweepAux_props (D VNum : ℕ) (m1d : BMap) :
         rw [hcongr]; ring
       simpa only [List.getD_cons_succ, hsum_eq, add_assoc] using hrec
 
-private theorem check1DSweep_sound (f : ℕ ≃ ℤ) {D VNum : ℕ} (hD : 0 < D)
+theorem check1DSweep_sound (f : ℕ ≃ ℤ) {D VNum : ℕ} (hD : 0 < D)
     {bps : List FFrac} (hbps : checkBpsStrict bps = true) (hB : bps.length - 1 < 256)
     {lam : ℝ} (hlam1 : 1 < lam) (hlam_top : lam * (bpAt bps (bps.length - 2)).toReal < 1)
     (m1d : BMap) (pen : ℕ) (hsweep : check1DSweep D VNum bps m1d pen = true)
@@ -4731,7 +4735,7 @@ private theorem check1DSweep_sound (f : ℕ ≃ ℤ) {D VNum : ℕ} (hD : 0 < D)
     rw [heval]
     linarith
 
-private theorem credit_upper_bound (f : ℕ ≃ ℤ) {V ε : ℝ} {R1 : ℕ} (hR1 : 1 ≤ R1)
+theorem credit_upper_bound (f : ℕ ≃ ℤ) {V ε : ℝ} {R1 : ℕ} (hR1 : 1 ≤ R1)
     (hbound : ∀ r ≥ R1, (T_Z f r : ℝ) < (V - ε) * (r : ℝ)) :
     ∃ C_f : ℝ, 0 ≤ C_f ∧ ∀ N ≥ R1,
       ∑ z ∈ Zbox N, (2 / xZ f z) / (z.natAbs : ℝ) ≤
@@ -4742,7 +4746,7 @@ private theorem credit_upper_bound (f : ℕ ≃ ℤ) {V ε : ℝ} {R1 : ℕ} (hR
   have hE : ∀ r ≥ R1, (ERad f r : ℝ) < (V - 2 - ε) * (r : ℝ) := by
     intro r hr
     have hlt := hbound r hr
-    have h2 : 2 * r ≤ T_Z f r := two_mul_le_T_Z f r
+    have h2 : 2 * r ≤ T_Z f r := two_mul_le_T_Z_thm f r
     have hsub : (ERad f r : ℝ) = (T_Z f r : ℝ) - 2 * (r : ℝ) := by
       unfold ERad; rw [Nat.cast_sub h2]; push_cast; ring
     rw [hsub]; linarith
@@ -4795,7 +4799,7 @@ private theorem credit_upper_bound (f : ℕ ≃ ℤ) {V ε : ℝ} {R1 : ℕ} (hR
   have htel := credit_telescoping f N
   rw [hsum_eq]; linarith
 
-private theorem markov_small_xZ (f : ℕ ≃ ℤ) {ρ : ℝ} (hρ : 0 < ρ) (N : ℕ) :
+theorem markov_small_xZ (f : ℕ ≃ ℤ) {ρ : ℝ} (hρ : 0 < ρ) (N : ℕ) :
     ∑ z ∈ Zbox N, (if xZ f z ≤ ρ then (1 : ℝ) else 0) / (z.natAbs : ℝ) ≤
       (ρ / 2) * ∑ z ∈ Zbox N, (2 / xZ f z) / (z.natAbs : ℝ) := by
   rw [Finset.mul_sum]
@@ -4815,7 +4819,7 @@ private theorem markov_small_xZ (f : ℕ ≃ ℤ) {ρ : ℝ} (hρ : 0 < ρ) (N :
     rwa [mul_div_assoc] at this
   · simp only [zero_div]; positivity
 
-private theorem band_pigeonhole (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
+theorem band_pigeonhole (f : ℕ ≃ ℤ) {bps : List FFrac} (hbps : checkBpsStrict bps = true)
     (K : ℕ) (hK : 1 ≤ K) {δ ρ : ℝ} (hδ : 0 < δ) (hρ : 0 < ρ)
     (hdisj : 3 * ρ ≤ (δ / (K : ℝ)) * (bpAt bps 1).toReal) (N : ℕ) :
     let lam : Fin K → ℝ := fun j => 1 + ((j.1 : ℝ) + 1) * (δ / (K : ℝ))
@@ -4943,7 +4947,7 @@ def collectPosLabs (rats : List MGRat) (consChunks : List (List MSCon)) : List �
   1 :: ((rats.flatMap fun rg => [rg.a.natAbs, rg.b]) ++
         (consChunks.flatMap fun ch => ch.flatMap fun c => (conLabels c).map Int.natAbs)).filter (0 < ·)
 
-private theorem collectPosLabs_props (rats : List MGRat) (consChunks : List (List MSCon)) :
+theorem collectPosLabs_props (rats : List MGRat) (consChunks : List (List MSCon)) :
     let ms := collectPosLabs rats consChunks
     (∀ j : Fin ms.length, 0 < ms[j]) ∧
     (∀ ch ∈ consChunks, ∀ c ∈ ch, ∀ lab ∈ conLabels c, lab ≠ 0 → ∃ j : Fin ms.length, ms[j] = lab.natAbs) ∧
@@ -4981,7 +4985,7 @@ private theorem collectPosLabs_props (rats : List MGRat) (consChunks : List (Lis
       right; refine ⟨Or.inl ⟨rg, hrg, by simp⟩, hb0⟩
 
 /-- Per-`lam` aggregated dual sum bound combining all constraints, 2D potentials, and mod-16 cancellation. -/
-private theorem cert_dual_sum_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
+theorem cert_dual_sum_bound (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4)
     (cert : MSCert)
     (hB_lt : cert.bps.length - 1 < 256)
     (hrats_len : cert.pots.length = cert.rats.length)
@@ -5469,7 +5473,7 @@ def check1DSweepRange (D VNum : ℕ) (t : FTree) (m1d : BMap) : ℕ → ℕ → 
 theorem FTree.toList_length (B : ℕ) (t : FTree) : (t.toList B).length = B + 1 := by
   simp [FTree.toList]
 
-private theorem bpAt_toList (B : ℕ) (t : FTree) {i : ℕ} (hi : i ≤ B) :
+theorem bpAt_toList (B : ℕ) (t : FTree) {i : ℕ} (hi : i ≤ B) :
     bpAt (t.toList B) i = t.get 8 i := by
   unfold bpAt FTree.toList
   rw [List.getD_eq_getElem _ _ (by simp; omega), List.getElem_map, List.getElem_range]
@@ -5490,7 +5494,7 @@ theorem checkBpsRange_add (t : FTree) : ∀ (n1 lo n2 : ℕ),
     simp only [checkBpsRange, Bool.and_eq_true]
     exact ⟨h1.1, hrec⟩
 
-private theorem checkBpsStrictAux_of_range (t : FTree) : ∀ (cnt lo : ℕ),
+theorem checkBpsStrictAux_of_range (t : FTree) : ∀ (cnt lo : ℕ),
     checkBpsRange t lo cnt = true →
     (t.get 8 (lo + cnt)).num = (t.get 8 (lo + cnt)).den →
     0 < (t.get 8 (lo + cnt)).den →
@@ -5537,7 +5541,7 @@ theorem checkBpsStrict_of_range (B : ℕ) (t : FTree) (hB1 : 1 ≤ B)
   refine ⟨⟨⟨⟨⟨h0n, h0d⟩, by simp only [Nat.blt_eq] at hr; exact hr.1.1⟩, h1n⟩,
     by simp only [Nat.blt_eq] at hr; exact hr.1.2⟩, haux⟩
 
-private theorem checkStepLe_toList (B : ℕ) (t : FTree) (a b : ℤ) {i j : ℕ}
+theorem checkStepLe_toList (B : ℕ) (t : FTree) (a b : ℤ) {i j : ℕ}
     (hi : i ≤ B) (hj : j ≤ B) :
     checkStepLe (t.toList B) a b i j = checkStepLeT t a b i j := by
   unfold checkStepLe checkStepLeT
@@ -5590,13 +5594,13 @@ def BMap.getEq : ℕ → BMap → BMap → Bool
   | d + 1, .empty, .node l2 r2 => BMap.getEq d .empty l2 && BMap.getEq d .empty r2
   | _, _, _ => false
 
-private theorem BMap.get_eq_of_getEq : ∀ (d : ℕ) (m1 m2 : BMap),
+theorem BMap.get_eq_of_getEq : ∀ (d : ℕ) (m1 m2 : BMap),
     BMap.getEq d m1 m2 = true → ∀ k, BMap.get d k m1 = BMap.get d k m2 := by
   intro d; induction d with
   | zero =>
     intro m1 m2 h k
     cases m1 <;> cases m2 <;> simp only [BMap.getEq, BMap.get, beq_iff_eq] at h ⊢
-    all_goals first | rfl | exact h | exact h.symm | simp at h
+    all_goals first | exact h | exact h.symm | simp_all
   | succ d ih =>
     intro m1 m2 h k
     cases m1 with
@@ -5647,7 +5651,7 @@ theorem check1DSweepRange_add (D VNum : ℕ) (t : FTree) (m1d : BMap) :
     have hadd : n1 + 1 + n2 = (n1 + n2) + 1 := by omega
     rw [hadd]; simp only [check1DSweepRange, hle, ↓reduceIte]; exact hrec
 
-private theorem check1DSweepAux_of_range (D VNum : ℕ) (t : FTree) (m1d m1d' : BMap)
+theorem check1DSweepAux_of_range (D VNum : ℕ) (t : FTree) (m1d m1d' : BMap)
     (hget : ∀ k, BMap.get 8 k m1d = BMap.get 8 k m1d') :
     ∀ (cnt idx : ℕ) (tot totOut : ℤ),
     check1DSweepRange D VNum t m1d' idx cnt tot = some totOut →
@@ -5678,3 +5682,5 @@ theorem check1DSweep_of_range (D VNum B : ℕ) (t : FTree) (m1d m1d' : BMap) (pe
   exact check1DSweepAux_of_range D VNum t m1d m1d' hget B 1 (BMap.get 8 0 m1d' - (pen : ℤ)) totOut hr
 
 end Erdos195.MultiScale
+
+end

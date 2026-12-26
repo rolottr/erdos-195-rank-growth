@@ -1,9 +1,11 @@
-import Erdos195.Bounds
+module
+
+public import Erdos195.Bounds
 
 /-!
 # Erdős #195 — Finite Pointwise 4-AP Exclusion, Odd-Cycle Frustration, and Triangle Gluing
 
-Pure-kernel Lean 4 formalization (`0 sorry`, `0 native_decide`, `-DwarningAsError=true`,
+Pure-kernel Lean 4 formalization (`0 sorry`, `0 native_decide`, zero-warning build,
 standard axioms `[propext, Classical.choice, Quot.sound]` only) of the **finite pointwise
 combinatorial lemmas** underlying our monotone-4-AP obstructions on one-sided bijections
 `f : ℕ ≃ ℤ`:
@@ -30,6 +32,8 @@ about individual integer tuples or `{0, 1}`-valued indicators. This file does **
 weak-* subsequence extraction or the multi-scale distributional LP transfer; unconditional
 asymptotic rank-growth theorems are proved in `Erdos195/RankGrowth.lean`.
 -/
+
+@[expose] public section
 
 namespace Erdos195.Pointwise
 
@@ -78,7 +82,7 @@ theorem hasMonotoneAP_four_of_symm_strictMono (f : ℕ ≃ ℤ) {a d : ℤ} (hd 
     (h12 : f.symm (a + d) < f.symm (a + 2 * d))
     (h23 : f.symm (a + 2 * d) < f.symm (a + 3 * d)) :
     HasMonotoneAP f 4 := by
-  rw [Erdos195.hasMonotoneAP_iff_direct f (by decide)]
+  rw [Erdos195.hasMonotoneAP_iff_direct_thm f (by decide)]
   let idx : Fin 4 → ℕ := fun j =>
     match j with
     | ⟨0, _⟩ => f.symm a
@@ -493,7 +497,7 @@ theorem tri_lower_bonferroni_pointwise {n : ℕ} (H : Fin n → Prop) (Ea Eb : P
 /-- If a bijection `f : ℕ ≃ ℤ` avoids monotone 4-APs, then `sSup Erdos195Set ≤ 3`. -/
 theorem erdos195_avoiding_four_bounds_sSup (f : ℕ ≃ ℤ) (hfree : ¬ HasMonotoneAP f 4) :
     sSup Erdos195.Erdos195Set ≤ 3 :=
-  Erdos195.sSup_erdos195Set_le_of_avoiding f hfree
+  Erdos195.sSup_erdos195Set_le_of_avoiding_thm f hfree
 
 /-- Contrapositive obstruction bridge: if every bijection `f : ℕ ≃ ℤ` satisfying
 `¬ HasMonotoneAP f 4` forces some impossible condition `P f`, then `4 ∈ Erdos195.Erdos195Set`. -/
@@ -506,3 +510,5 @@ theorem four_mem_erdos195Set_of_obstruction (P : (ℕ ≃ ℤ) → Prop)
   exact himp f (hforce f hfree)
 
 end Erdos195.Pointwise
+
+end

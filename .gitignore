@@ -1,15 +1,8 @@
 .lake/
-build/
+*.olean
+*.ilean
+*.trace
 __pycache__/
 *.pyc
 .DS_Store
-# LaTeX build by-products
-*.aux
-*.log
-*.out
-*.bbl
-*.blg
-*.toc
-*.synctex.gz
-*.fdb_latexmk
-*.fls
+.second-kernel/

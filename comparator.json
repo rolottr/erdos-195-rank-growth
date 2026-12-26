@@ -1,0 +1,33 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos195.hasMonotoneAP_iff_direct",
+    "Erdos195.hasMonotoneAP_mono_le",
+    "Erdos195.sSup_erdos195Set_le_of_avoiding",
+    "Erdos195.eq_sSup_erdos195Set_iff",
+    "Erdos195.three_eq_sSup_erdos195Set_iff",
+    "Erdos195.four_eq_sSup_erdos195Set_iff",
+    "Erdos195.two_mul_le_T_Z",
+    "Erdos195.erdos_195_rank_growth_ge_mono",
+    "Erdos195.erdos_195_rank_growth_ge_two",
+    "Erdos195.erdos_195_rank_growth_ge_iff_frequently",
+    "Erdos195.erdos_195_rank_growth_implies_ereal_limsup",
+    "Erdos195.erdos_195_rank_growth_of_four_eq_sSup",
+    "Erdos195.sSup_le_three_of_not_rank_growth",
+    "Erdos195.erdos_195_rank_growth_ge_three",
+    "Erdos195.erdos_195_ereal_limsup_ge_three",
+    "Erdos195.erdos_195_rank_growth_ge_6903_2000",
+    "Erdos195.erdos_195_rank_growth_ge_certZ_uncond",
+    "Erdos195.erdos_195_rank_growth_ge_baseline_uncond",
+    "Erdos195.erdos_195_ereal_limsup_ge_6903_2000",
+    "Erdos195.erdos_195_ereal_limsup_gt_two_add_sqrt_two_uncond",
+    "Erdos195.erdos_195_rank_growth_ge_36563_10000",
+    "Erdos195.erdos_195_ereal_limsup_ge_36563_10000"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,0 +1,40 @@
+Erdős Problem #195 (permutations of the integers without monotone arithmetic progressions): rank-growth lower bounds
+Copyright 2026 Nicolas Fernando Martini
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party notice:
+
+The definitions. Erdos195/Definitions.lean defines `List.IsAPOfLengthWith`, `List.IsAPOfLength` and
+`HasMonotoneAP` as word-for-word copies of
+  `def List.IsAPOfLengthWith (s : List α) (l : ℕ) (a d : α) : Prop := ...`
+  `def List.IsAPOfLength (s : List α) (l : ℕ) : Prop := ...`
+  `def HasMonotoneAP {β : Type*} [Preorder β] (f : β → α) (k : ℕ) : Prop := ...`
+in google-deepmind/formal-conjectures, FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean, and
+`Erdos195Set` as the set `{k : ℕ | ∀ f : ℕ ≃ ℤ, HasMonotoneAP f k}` that FormalConjectures/ErdosProblems/195.lean
+writes inline, both pinned at commit 2b49a08b6537b0b59830b21679f9c5a92c06981c:
+  https://github.com/google-deepmind/formal-conjectures/blob/2b49a08b6537b0b59830b21679f9c5a92c06981c/FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean
+  https://github.com/google-deepmind/formal-conjectures/blob/2b49a08b6537b0b59830b21679f9c5a92c06981c/FormalConjectures/ErdosProblems/195.lean
+  (both files are byte-identical on the main branch at commit 9cc4999eb5fe9e94ca08e2d34ec19cae09e00fd1, re-checked 26 December 2026)
+  Original file SHA-256: 0b4811b451b8d630e2a999f78fc1581c0f9d4609772d78ca2f864e18ae860fde (Basic.lean)
+                        6be8229ead53b508eaea95e381d542e81368c0cc05d0718ded2cd439c9ab8bb1 (195.lean)
+  Copyright 2026 The Formal Conjectures Authors.
+  Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+The binders `{α} [AddCommMonoid α]` that upstream takes from its `variable` line are written out in the copies,
+and the docstrings of the copies say so.
+
+Verbatim copies of the two upstream files are stored under upstream/ as `.lean.txt`; they are not imported and
+not compiled. scripts/verify_statements.py compares the copies of Erdos195/Definitions.lean with the stored
+files by text (and their SHA-256), and Challenge.lean repeats the same definitions. The repository imports
+Mathlib only and does not import FormalConjecturesUtil. No other text of the upstream files is used. The open
+statement `erdos_195` is not proved here: the repository proves lower bounds on the rank growth of every
+bijection `ℕ ≃ ℤ` without a monotone 4-term progression and elementary facts about the set, and claims nothing
+about `erdos_195`. The two upstream variants `erdos_195.variants.leq_4_bound` and `erdos_195.variants.leq_5_bound`
+are not relied on (see the module documentation of Erdos195/Bounds.lean).
+
+Problem attribution: the upstream file cites, for the problem, erdosproblems.com/195, Adenwalla, Avoiding
+Monotone Arithmetic Progressions in Permutations of Integers (arXiv:2211.04451), and Geneson, Forbidden
+arithmetic progressions in permutations of subsets of the integers (Discrete Math. 2019).
+
+The Lean 4 proofs, the certificates, the verifiers and the text of this repository were written for this
+repository; see the section "Provenance and AI assistance" of README.md.

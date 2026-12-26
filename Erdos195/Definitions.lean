@@ -1,10 +1,12 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Pre-Solution Formal Specification of Erdős Problem #195
 
 Exact upstream-compatible pure-kernel Lean 4 specification, frozen against
-`google-deepmind/formal-conjectures` commit `498eb19b85f394eab719c8fc271bc37ca251569b`
+`google-deepmind/formal-conjectures` commit `2b49a08b6537b0b59830b21679f9c5a92c06981c`
 (`FormalConjectures/ErdosProblems/195.lean` and
 `FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean`), together with:
 
@@ -13,6 +15,8 @@ Exact upstream-compatible pure-kernel Lean 4 specification, frozen against
 2. Exact `sSup` characterization theorems for `3 = sSup Erdos195.Erdos195Set` and
    `4 = sSup Erdos195.Erdos195Set`.
 -/
+
+@[expose] public section
 
 /--
 A list version of `Set.IsAPOfLengthWith`. Useful when order preservation is required, for example
@@ -77,7 +81,7 @@ def HasMonotoneAP_direct (f : ℕ ≃ ℤ) (k : ℕ) : Prop :=
 Exact equivalence between the upstream `List`-based predicate `HasMonotoneAP f k` and the
 independent direct-index predicate `HasMonotoneAP_direct f k` for every `f : ℕ ≃ ℤ` and `2 ≤ k`.
 -/
-theorem hasMonotoneAP_iff_direct (f : ℕ ≃ ℤ) {k : ℕ} (hk : 2 ≤ k) :
+theorem hasMonotoneAP_iff_direct_thm (f : ℕ ≃ ℤ) {k : ℕ} (hk : 2 ≤ k) :
     HasMonotoneAP f k ↔ HasMonotoneAP_direct f k := by
   constructor
   · rintro ⟨l, ⟨a, d, hap⟩, hpw⟩
@@ -154,7 +158,7 @@ theorem erdos195Set_nonempty : Erdos195Set.Nonempty :=
   ⟨0, hasMonotoneAP_zero⟩
 
 /-- Having a monotone AP is downward-monotone in the progression length `k`. -/
-theorem hasMonotoneAP_mono_le {f : ℕ ≃ ℤ} {k₁ k₂ : ℕ} (h12 : k₁ ≤ k₂)
+theorem hasMonotoneAP_mono_le_thm {f : ℕ ≃ ℤ} {k₁ k₂ : ℕ} (h12 : k₁ ≤ k₂)
     (h2 : HasMonotoneAP f k₂) : HasMonotoneAP f k₁ := by
   by_cases hk1 : k₁ < 2
   · interval_cases k₁
@@ -162,8 +166,8 @@ theorem hasMonotoneAP_mono_le {f : ℕ ≃ ℤ} {k₁ k₂ : ℕ} (h12 : k₁ �
     · exact hasMonotoneAP_one f
   · have h1ge : 2 ≤ k₁ := by omega
     have h2ge : 2 ≤ k₂ := by omega
-    rw [hasMonotoneAP_iff_direct f h1ge]
-    obtain ⟨idx, a, d, hmono, hd, hval⟩ := (hasMonotoneAP_iff_direct f h2ge).mp h2
+    rw [hasMonotoneAP_iff_direct_thm f h1ge]
+    obtain ⟨idx, a, d, hmono, hd, hval⟩ := (hasMonotoneAP_iff_direct_thm f h2ge).mp h2
     refine ⟨fun j ↦ idx (Fin.castLE h12 j), a, d, ?_, hd, ?_⟩
     · intro i j hij
       exact hmono (show Fin.castLE h12 i < Fin.castLE h12 j from hij)
@@ -173,10 +177,10 @@ theorem hasMonotoneAP_mono_le {f : ℕ ≃ ℤ} {k₁ k₂ : ℕ} (h12 : k₁ �
 /-- `Erdos195Set` is downward-closed. -/
 theorem erdos195Set_downward_closed {k₁ k₂ : ℕ} (h12 : k₁ ≤ k₂)
     (h2 : k₂ ∈ Erdos195Set) : k₁ ∈ Erdos195Set :=
-  fun f ↦ hasMonotoneAP_mono_le h12 (h2 f)
+  fun f ↦ hasMonotoneAP_mono_le_thm h12 (h2 f)
 
 /-- A single bijection avoiding monotone `(m + 1)`-APs bounds `sSup Erdos195Set` above by `m`. -/
-theorem sSup_erdos195Set_le_of_avoiding {m : ℕ} (f : ℕ ≃ ℤ)
+theorem sSup_erdos195Set_le_of_avoiding_thm {m : ℕ} (f : ℕ ≃ ℤ)
     (hf : ¬ HasMonotoneAP f (m + 1)) : sSup Erdos195Set ≤ m := by
   apply csSup_le erdos195Set_nonempty
   intro k hk
@@ -184,7 +188,7 @@ theorem sSup_erdos195Set_le_of_avoiding {m : ℕ} (f : ℕ ≃ ℤ)
   exact hf (erdos195Set_downward_closed (by omega) hk f)
 
 /-- Exact characterization of `m = sSup Erdos195Set` for any positive `m : ℕ`. -/
-theorem eq_sSup_erdos195Set_iff {m : ℕ} (hm : 1 ≤ m) :
+theorem eq_sSup_erdos195Set_iff_thm {m : ℕ} (hm : 1 ≤ m) :
     m = sSup Erdos195Set ↔
       (∀ f : ℕ ≃ ℤ, HasMonotoneAP f m) ∧ (∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f (m + 1)) := by
   constructor
@@ -211,25 +215,27 @@ theorem eq_sSup_erdos195Set_iff {m : ℕ} (hm : 1 ≤ m) :
     exact hgreat.csSup_eq.symm
 
 /-- Exact characterization of `3 = sSup Erdos195Set`. -/
-theorem three_eq_sSup_erdos195Set_iff :
+theorem three_eq_sSup_erdos195Set_iff_thm :
     3 = sSup Erdos195Set ↔
       (∀ f : ℕ ≃ ℤ, HasMonotoneAP f 3) ∧ (∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 4) :=
-  eq_sSup_erdos195Set_iff (by decide)
+  eq_sSup_erdos195Set_iff_thm (by decide)
 
 /-- Direct constructor for `3 = sSup Erdos195Set`. -/
 theorem three_eq_sSup_erdos195Set (h3 : ∀ f : ℕ ≃ ℤ, HasMonotoneAP f 3)
     (h4 : ∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 4) : 3 = sSup Erdos195Set :=
-  three_eq_sSup_erdos195Set_iff.mpr ⟨h3, h4⟩
+  three_eq_sSup_erdos195Set_iff_thm.mpr ⟨h3, h4⟩
 
 /-- Exact characterization of `4 = sSup Erdos195Set`. -/
-theorem four_eq_sSup_erdos195Set_iff :
+theorem four_eq_sSup_erdos195Set_iff_thm :
     4 = sSup Erdos195Set ↔
       (∀ f : ℕ ≃ ℤ, HasMonotoneAP f 4) ∧ (∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 5) :=
-  eq_sSup_erdos195Set_iff (by decide)
+  eq_sSup_erdos195Set_iff_thm (by decide)
 
 /-- Direct constructor for `4 = sSup Erdos195Set`. -/
 theorem four_eq_sSup_erdos195Set (h4 : ∀ f : ℕ ≃ ℤ, HasMonotoneAP f 4)
     (h5 : ∃ f : ℕ ≃ ℤ, ¬ HasMonotoneAP f 5) : 4 = sSup Erdos195Set :=
-  four_eq_sSup_erdos195Set_iff.mpr ⟨h4, h5⟩
+  four_eq_sSup_erdos195Set_iff_thm.mpr ⟨h4, h5⟩
 
 end Erdos195
+
+end

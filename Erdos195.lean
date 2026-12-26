@@ -1,7 +1,9 @@
-import Erdos195.Definitions
-import Erdos195.Bounds
-import Erdos195.PointwiseLemmas
-import Erdos195.RankGrowth
-import Erdos195.MultiScale
-import Erdos195.MultiScaleCertificate
-import Erdos195.MainTheorem
+module
+
+public import Erdos195.Definitions
+public import Erdos195.Bounds
+public import Erdos195.PointwiseLemmas
+public import Erdos195.RankGrowth
+public import Erdos195.MultiScale
+public import Erdos195.MultiScaleCertificate
+public import Erdos195.MainTheorem
